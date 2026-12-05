@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+instance/
+*.sqlite3
+.env
+*.wav
+*.mp3
+.DS_Store

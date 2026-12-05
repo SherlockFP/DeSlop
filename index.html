@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10100f">
+  <meta name="description" content="DeSlop Studio — shape and humanize your sound.">
+  <title>DeSlop Studio — A more human sound</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#top" aria-label="Desuno Studio ana sayfa">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>de<span class="brand-light">/slop</span></span>
+      </a>
+      <div class="topbar-right"><select id="language" aria-label="Language"><option value="en">EN</option><option value="tr">TR</option><option value="ru">RU</option><option value="de">DE</option><option value="fr">FR</option><option value="lt">LT</option></select><span id="accountBalance" class="account-balance">2 FREE</span><button class="account-btn" id="accountButton" type="button" data-i18n="signin">Sign in</button></div>
+    </header>
+
+    <main id="top">
+      <section class="intro">
+        <div class="eyebrow"><span class="eyebrow-line"></span> <span data-i18n="eyebrow">A MORE HUMAN SOUND</span></div>
+        <h1><span data-i18n="hero1">Less artificial.</span><br><em data-i18n="hero2">More you.</em></h1>
+        <p class="intro-copy" data-i18n="intro">We’re not fans of AI slop. Soften harshness, shape your sound and give AI music a more human finish.</p>
+        <div class="intro-meta"><span>01 <b>ANTI-SLOP</b></span><span class="meta-arrow">→</span><span>02 <b>MASTER & EXPORT</b></span><span class="meta-spacer"></span><span class="local-note"><span class="secure-icon">◇</span> <span data-i18n="secure">SECURE PROCESSING</span></span></div>
+      </section>
+
+      <section class="studio-grid" aria-label="Ses işleme stüdyosu">
+        <div class="work-column">
+          <article class="panel upload-panel">
+            <div class="panel-heading"><div><span class="step-index">01</span><h2 data-i18n="upload">Upload your track</h2></div><span class="format-note">WAV · MP3 · M4A · OGG</span></div>
+            <label class="dropzone" id="dropzone" for="audioFile">
+              <input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac">
+              <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 15v4h14v-4"/></svg></span>
+              <span class="drop-main" data-i18n="drop">Drop your audio here</span><span class="drop-sub" data-i18n="browse">or click to browse</span>
+              <span class="file-chip hidden" id="fileChip"><span class="file-chip-icon">♫</span><span id="fileName">—</span><span id="fileSize"></span><button type="button" class="remove-file" id="removeFile" aria-label="Dosyayı kaldır">×</button></span>
+            </label>
+            <div class="upload-foot"><span><span class="tiny-check">✓</span> <span data-i18n="filelimit">Up to 63 MB · 15 minutes</span></span><span id="durationLabel">No file selected</span></div>
+          </article>
+
+          <article class="panel desuno-panel">
+            <div class="panel-heading"><div><span class="step-index">02</span><h2 data-i18n="strength">Anti-slop treatment</h2></div><span class="tag tag-amber">01 CREDIT</span></div>
+            <p class="panel-description" data-i18n="strengthdesc">Tame harsh highs and sibilance with a careful de-essing and EQ chain.</p>
+            <div class="strength-row"><span class="range-end" data-i18n="light">LIGHT</span><input id="strength" type="range" min="1" max="3" step="1" value="3" aria-label="Strength"><span class="range-end" data-i18n="strong">STRONG</span><output id="strengthValue">Strong</output></div>
+            <div class="range-scale"><span data-i18n="subtle">Subtle</span><span data-i18n="noticeable">More noticeable</span></div>
+            <div class="desuno-bottom"><span class="info-mark">i</span><span data-i18n="privacy">Your track is uploaded for processing and deleted after the response. Effects run in your browser.</span></div>
+            <button class="primary-button" id="processButton" type="button" disabled><span class="button-icon">↗</span><span id="processButtonText">Choose a track first</span><span class="button-arrow">→</span></button>
+            <div class="status-message" id="statusMessage" role="status" aria-live="polite"></div>
+          </article>
+
+          <article class="panel effects-panel" id="effectsPanel">
+            <div class="panel-heading"><div><span class="step-index">03</span><h2 data-i18n="editor">Shape your sound</h2></div><span class="tag tag-violet">STUDIO</span></div>
+            <p class="panel-description" data-i18n="editdesc">Tune your sound, trim the track and export in WAV or MP3.</p>
+            <div class="effects-lock" id="effectsLock"><span class="lock-symbol">⌁</span><span data-i18n="locked">Your processed track unlocks the editor</span></div>
+            <div class="effect-controls hidden" id="effectControls">
+              <div class="control-row"><div class="control-title"><span>Speed</span><output id="speedValue">1.20×</output></div><input type="range" id="speed" min="0.75" max="1.6" value="1.2" step="0.01" aria-label="Speed"><div class="range-scale"><span>0.75×</span><span>1.60×</span></div></div>
+              <div class="control-row"><div class="control-title"><span>Pitch</span><output id="pitchValue">+3 st</output></div><input type="range" id="pitch" min="-6" max="8" value="3" step="1" aria-label="Pitch"><div class="range-scale"><span>−6 st</span><span>+8 st</span></div></div>
+              <div class="control-row"><div class="control-title"><span>Reverb</span><output id="reverbValue">18%</output></div><input type="range" id="reverb" min="0" max="70" value="18" step="1" aria-label="Reverb"><div class="range-scale"><span>Dry</span><span>Wide</span></div></div>
+              <div class="eq-row"><div class="control-title"><span>EQ · 3 bands</span><span class="eq-note">dB</span></div><div class="eq-controls"><label><span>BASS</span><input type="range" id="bass" min="-12" max="12" value="2" aria-label="Bas EQ"><output id="bassValue">+2</output></label><label><span>MID</span><input type="range" id="mid" min="-12" max="12" value="0" aria-label="Mid EQ"><output id="midValue">0</output></label><label><span>HIGH</span><input type="range" id="treble" min="-12" max="12" value="3" aria-label="Tiz EQ"><output id="trebleValue">+3</output></label></div></div>
+              <div class="export-options"><label><span data-i18n="trimstart">Trim start (s)</span><input id="trimStart" type="number" min="0" step="0.1" value="0"></label><label><span data-i18n="trimend">Trim end (s)</span><input id="trimEnd" type="number" min="0" step="0.1" value="0"></label><label><span data-i18n="format">Format</span><select id="format"><option>WAV</option><option>MP3</option></select></label><label><span data-i18n="quality">MP3 bitrate</span><select id="bitrate"><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option></select></label></div>
+              <div class="effects-actions"><button type="button" class="secondary-button" id="previewButton" disabled><span>▶</span> <span data-i18n="preview">Preview</span></button><button type="button" class="export-button" id="exportButton" disabled><span>↓</span> <span data-i18n="export">Export audio</span></button></div>
+              <p class="effect-hint" id="effectHint" data-i18n="hint">Settings apply when you preview or export. Pitch and speed affect each other.</p>
+            </div>
+          </article>
+        </div>
+
+        <aside class="listen-column">
+          <article class="listen-card">
+            <div class="listen-top"><span class="listen-label"><span class="sound-bars"><i></i><i></i><i></i></span> <span data-i18n="listen">LISTENING ROOM</span></span><span class="listen-number">A / B</span></div>
+            <div class="artwork" id="artwork">
+              <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-core"><span class="core-glyph">d.</span></div>
+              <div class="art-caption"><span>NOCTURNE</span><span>STUDY 001</span></div>
+              <div class="art-side-label">SOUND<br>IN MOTION</div>
+              <div class="waveform" id="waveform" aria-hidden="true"></div>
+            </div>
+            <div class="track-info"><div><div class="track-title" id="trackTitle">Your processed track</div><div class="track-subtitle" id="trackSubtitle">Choose an audio file</div></div><span class="track-state" id="trackState">WAITING</span></div>
+            <div class="player hidden" id="player"><audio id="audioPlayer" preload="metadata"></audio><div class="player-controls"><button id="playButton" class="play-button" type="button" aria-label="Oynat">▶</button><span id="currentTime">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="İlerleme"><span id="totalTime">0:00</span></div><div class="player-bottom"><span id="playerLabel">DESUNO ÇIKIŞI</span><button id="toggleProcessed" type="button" class="text-button">ÇIKIŞI DİNLE ↗</button></div></div>
+            <div class="listen-empty" id="listenEmpty"><span class="empty-line"></span><span>YOUR SOUND<br>STARTS HERE</span><span class="empty-line"></span></div>
+            <div class="listen-footer"><span><span class="live-dot"></span> STUDIO READY</span><span>YOUR SOUND</span></div>
+          </article>
+          <div class="side-note"><span class="note-star">✳</span><p><strong data-i18n="note">A note on the sound</strong><br><span data-i18n="notecontent">A thoughtful finish, not a magic fix. Processing can change instruments too.</span></p></div>
+          <div class="pro-card"><span class="pro-tag">DESLOP PRO</span><h3 data-i18n="protitle">Make more of every track.</h3><p data-i18n="prodesc">Start with two free treatments. Pro brings a fresh monthly credit allowance for your workflow.</p><button id="checkoutButton" class="pro-button" type="button" data-i18n="getpro">Explore Pro</button><small id="planNotice" data-i18n="planpending">Pricing and payments are being configured.</small></div>
+        </aside>
+      </section>
+      <footer class="page-footer"><span>DE / SLOP <span class="footer-dot">✳</span> 2026</span><span>YOUR SOUND. YOUR VISION.</span></footer>
+    </main>
+  </div>
+  <dialog id="accountDialog" class="account-dialog"><form id="accountForm"><button class="dialog-close" id="closeDialog" type="button" aria-label="Close">×</button><span class="pro-tag">DESLOP ACCOUNT</span><h2 data-i18n="accounttitle">Your studio, ready.</h2><p data-i18n="accountdesc">Create an account to receive two free treatments.</p><label><span>Email</span><input id="accountEmail" type="email" autocomplete="email" required></label><label><span data-i18n="password">Password</span><input id="accountPassword" type="password" minlength="10" autocomplete="current-password" required></label><p class="auth-message" id="authMessage" role="status"></p><button class="primary-button" id="loginButton" type="submit" data-i18n="signin">Sign in</button><button class="auth-secondary" id="registerButton" type="button" data-i18n="register">Create account</button><button class="auth-secondary hidden" id="logoutButton" type="button" data-i18n="logout">Sign out</button></form></dialog>
+</body>
+</html>
