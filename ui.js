@@ -44,9 +44,9 @@ function build() {
 }
 build();
 let cw = 0, ch_ = 0, dpr = 1;
-function size() { dpr = Math.min(2, devicePixelRatio || 1); cw = cv.clientWidth; ch_ = cv.clientHeight; cv.width = cw * dpr; cv.height = ch_ * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+function size() { dpr = Math.min(1.5, devicePixelRatio || 1); gAmber = null; dirty = true; cw = cv.clientWidth; ch_ = cv.clientHeight; cv.width = cw * dpr; cv.height = ch_ * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
 new ResizeObserver(() => { size(); if (reduce) draw(); }).observe(cv);
-function bar(x, w, h, mid) { const r = Math.min(w / 2, 3); ctx.beginPath(); ctx.roundRect(x, mid - h / 2, w, h, r); ctx.fill(); }
+let gAmber = null, dirty = true;
 function draw() {
   const t = W.t, mid = ch_ / 2, step = cw / N, bw = Math.max(2, step * .56);
   let blade;
@@ -54,30 +54,34 @@ function draw() {
   else if (W.mode === 'processing') blade = (t * .55) % 1.15;
   else if (W.mouse != null) blade = W.mouse;
   else blade = reduce ? .5 : ((t * .1) % 1.4) - .12;
+  const settled = Math.abs(blade - W.bladeX) < .0005;
+  if (settled && W.mode === 'treated' && !W.playing && !dirty) return; // nothing moving: skip the frame
+  dirty = false;
   W.bladeX += (blade - W.bladeX) * (W.mode === 'processing' ? .5 : .12);
-  const bx = W.bladeX;
-  ctx.clearRect(0, 0, cw, ch_);
-  const gAmber = ctx.createLinearGradient(0, 0, cw, 0); gAmber.addColorStop(0, '#f4b860'); gAmber.addColorStop(1, '#ff7f3a');
+  const bx = W.bladeX, tick = Math.floor(t * 9);
+  if (!gAmber) { gAmber = ctx.createLinearGradient(0, 0, cw, 0); gAmber.addColorStop(0, '#f4b860'); gAmber.addColorStop(1, '#ff7f3a'); }
+  const clean = new Path2D(), slopHi = new Path2D(), slopLo = new Path2D();
   const pulse = W.playing ? 1 + .06 * Math.sin(t * 9) : 1;
   for (let i = 0; i < N; i++) {
     const p = i / N, x = i * step + (step - bw) / 2, d = p - bx;
-    const k = d < -.03 ? 0 : d > .03 ? 1 : (d + .03) / .06; // 0 clean … 1 slop
-    const jit = reduce ? 0 : (rnd(i + Math.floor(t * 9)) - .5) * .1;
-    const hs = Math.max(.04, Math.min(1, W.slop[i] + jit)), hh = W.human[i] * pulse;
-    const h = (hh + (hs - hh) * k) * mid * 1.75;
-    if (k > .5) { ctx.fillStyle = `rgba(201,255,59,${.55 + .45 * rnd(i)})`; } else { ctx.fillStyle = gAmber; }
-    if (W.mode === 'treated' && W.playing && p < W.progress) ctx.globalAlpha = 1; else ctx.globalAlpha = W.mode === 'treated' && W.playing ? .45 : 1;
-    bar(x, bw, h, mid);
+    const k = d < -.03 ? 0 : d > .03 ? 1 : (d + .03) / .06;
+    const jit = k > 0 && !reduce ? (rnd(i + tick) - .5) * .1 : 0;
+    const hh = W.human[i] * pulse;
+    const h = (k === 0 ? hh : hh + (Math.max(.04, Math.min(1, W.slop[i] + jit)) - hh) * k) * mid * 1.75;
+    (k > .5 ? (i & 1 ? slopHi : slopLo) : clean).rect(x, mid - h / 2, bw, h);
   }
+  ctx.clearRect(0, 0, cw, ch_);
+  const dim = W.mode === 'treated' && W.playing;
+  ctx.globalAlpha = dim ? .5 : 1; ctx.fillStyle = gAmber; ctx.fill(clean);
+  ctx.globalAlpha = dim ? .5 : .95; ctx.fillStyle = '#c9ff3b'; ctx.fill(slopHi);
+  ctx.globalAlpha = dim ? .35 : .6; ctx.fill(slopLo);
   ctx.globalAlpha = 1;
-  if (W.mode !== 'treated') { // de-esser blade
-    const x = bx * cw; const g = ctx.createLinearGradient(x - 40, 0, x + 4, 0); g.addColorStop(0, 'rgba(244,184,96,0)'); g.addColorStop(1, 'rgba(244,184,96,.28)');
-    ctx.fillStyle = g; ctx.fillRect(x - 40, 0, 44, ch_);
+  if (W.mode !== 'treated') {
+    const x = bx * cw;
+    ctx.fillStyle = 'rgba(244,184,96,.2)'; ctx.fillRect(x - 24, 0, 24, ch_);
     ctx.fillStyle = '#f1e8d6'; ctx.fillRect(x, 0, 1.5, ch_);
     ctx.beginPath(); ctx.arc(x + .75, mid, 5, 0, 7); ctx.fill();
-  } else if (W.playing) {
-    const x = W.progress * cw; ctx.fillStyle = '#f1e8d6'; ctx.fillRect(x, 0, 1.5, ch_);
-  }
+  } else if (W.playing) { ctx.fillStyle = '#f1e8d6'; ctx.fillRect(W.progress * cw, 0, 1.5, ch_); }
 }
 let last = 0, visible = true;
 new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(cv);
@@ -98,7 +102,7 @@ panels.forEach(p => $('.panel-head', p).addEventListener('click', () => { if (p.
 const card = $('#listenCard');
 const goStudio = () => $('#studio').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 window.addEventListener('ds', e => {
-  const d = e.detail;
+  const d = e.detail; dirty = true;
   if (d.type === 'loaded') { W.base = peaks(d.buffer); W.mode = 'loaded'; build(); setStage('treat'); if (scrollY < innerHeight * .7) goStudio(); }
   if (d.type === 'processing') { W.mode = 'processing'; card.classList.add('is-working'); document.body.dataset.busy = ''; }
   if (d.type === 'treated') { W.base = peaks(d.buffer); build(); W.mode = 'treated'; card.classList.remove('is-working'); delete document.body.dataset.busy; setStage('shape'); }
@@ -106,8 +110,8 @@ window.addEventListener('ds', e => {
   if (d.type === 'reset') { W.base = demoBase(); W.mode = 'demo'; build(); setStage('drop'); }
 });
 const au = $('#audioPlayer');
-au.addEventListener('play', () => { card.classList.add('is-playing'); W.playing = true; });
-['pause', 'ended'].forEach(n => au.addEventListener(n, () => { card.classList.remove('is-playing'); W.playing = false; }));
+au.addEventListener('play', () => { dirty = true; card.classList.add('is-playing'); W.playing = true; });
+['pause', 'ended'].forEach(n => au.addEventListener(n, () => { dirty = true; card.classList.remove('is-playing'); W.playing = false; }));
 au.addEventListener('timeupdate', () => { W.progress = au.duration ? au.currentTime / au.duration : 0; });
 
 /* ---------- page-wide drag & drop ---------- */
@@ -120,7 +124,6 @@ addEventListener('drop', e => { if (e.target.closest?.('#dropzone')) return; if 
 const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: .12 });
 $$('.reveal').forEach((el, i) => { if (el.closest('.work-column')) el.style.setProperty('--d', (i % 3) * .1 + 's'); io.observe(el); });
 if (!reduce) {
-  addEventListener('pointermove', e => { document.documentElement.style.setProperty('--mx', e.clientX + 'px'); document.documentElement.style.setProperty('--my', e.clientY + 'px'); }, { passive: true });
   $$('.magnetic,.cta-disc').forEach(el => {
     el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); el.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .15}px,${(e.clientY - r.top - r.height / 2) * .25}px)`; });
     el.addEventListener('pointerleave', () => { el.style.transform = ''; });
@@ -131,3 +134,4 @@ if (!reduce) {
 splitHero(); applyExtra();
 $('#language').addEventListener('change', () => { splitHero(); applyExtra(); });
 setStage('drop');
+document.addEventListener('visibilitychange', () => document.body.classList.toggle('paused', document.hidden));
