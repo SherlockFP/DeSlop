@@ -1,6 +1,6 @@
-import { processDesuno, normalizeBuffer, encodeWav24, peaks } from './audio.js?v=13';
-import { renderMix, LivePlayer, stretch, EQ_PRESETS, DEFAULTS } from './fx.js?v=13';
-import { fixVocalDrift, mixBuffers } from './drift.js?v=13';
+import { processDesuno, normalizeBuffer, encodeWav24, peaks } from './audio.js?v=15';
+import { renderMix, LivePlayer, stretch, EQ_PRESETS, DEFAULTS } from './fx.js?v=15';
+import { fixVocalDrift, mixBuffers } from './drift.js?v=15';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
