@@ -14,6 +14,7 @@ const state = { file: null, decoded: null, desuno: null, previewUrl: null, curre
 const emit = (type, detail = {}) => window.dispatchEvent(new CustomEvent('ds', { detail: { type, ...detail } }));
 let csrf = '';
 async function requestApi(path, body) {
+  if (!csrf) await refreshSession();
   const headers = {'X-CSRF-Token': csrf};
   if (!(body instanceof FormData)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(body || {}); }
   const response = await fetch(path, {method:'POST', headers, body});
@@ -28,7 +29,7 @@ async function refreshSession() {
 }
 setLanguage(localStorage.getItem('antislopy-language') || 'en');
 $('#language').addEventListener('change', e => setLanguage(e.target.value));
-refreshSession().catch(() => { $('#serviceNotice').classList.remove('hidden'); setStatus('Can’t reach the audio service right now.', 'error'); });
+refreshSession().catch(() => {}); // only MP3 export needs the server; treatment runs in the browser
 
 function sliderFill(input) {
   const min = Number(input.min || 0), max = Number(input.max || 100);
@@ -127,7 +128,6 @@ processButton.addEventListener('click', async () => {
     state.desuno = result; emit('treated', { buffer: result });
     $('#trimStart').value = 0; $('#trimEnd').value = result.duration.toFixed(2);
     $('#trimStart').max = result.duration; $('#trimEnd').max = result.duration;
-    await refreshSession();
     $('#effectsLock').classList.add('hidden'); $('#effectControls').classList.remove('hidden');
     $('#listenEmpty').classList.add('hidden'); $('#player').classList.remove('hidden');
     $('#trackTitle').textContent = state.file.name.replace(/\.[^.]+$/, '');
@@ -140,7 +140,6 @@ processButton.addEventListener('click', async () => {
   } catch (error) {
     console.error('Desuno processing failed:', error);
     setStatus(`That didn’t work: ${error?.message || 'audio processing error'}`, 'error'); emit('failed');
-    await refreshSession().catch(() => {});
   } finally { setBusy(false); }
 });
 
