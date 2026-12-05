@@ -1,6 +1,7 @@
 import io, math, os, struct, tempfile, unittest, wave
 from unittest.mock import patch
 os.environ['APP_ENV']='development'
+os.environ['TRIAL_MODE']='0'
 os.environ['DEV_SHOW_VERIFY_LINK']='1'
 os.environ['ANTISLOPY_DB']=os.path.join(tempfile.gettempdir(),'antislopy-test-suite.sqlite3')
 if os.path.exists(os.environ['ANTISLOPY_DB']): os.remove(os.environ['ANTISLOPY_DB'])

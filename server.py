@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parent
 DB = os.environ.get('ANTISLOPY_DB', str(ROOT / 'instance' / 'app.sqlite3'))
 APP_URL = os.environ.get('APP_URL', 'http://127.0.0.1:8766').rstrip('/')
 DEV = os.environ.get('APP_ENV') == 'development'
+# Trial mode (default): no accounts or credits; set TRIAL_MODE=0 to restore metering.
+TRIAL = os.environ.get('TRIAL_MODE', '1') == '1'
 if DEV and urlparse(APP_URL).hostname not in ('localhost', '127.0.0.1', '::1'):
     raise RuntimeError('Development verification is restricted to localhost')
 if not DEV and (urlparse(APP_URL).scheme != 'https' or urlparse(APP_URL).hostname in ('localhost', '127.0.0.1', '::1')):
@@ -127,7 +129,7 @@ def index():
 
 @app.get('/<path:name>')
 def assets(name):
-    if name not in {'app.js', 'audio-engine.js', 'styles.css', 'i18n.js'}:
+    if name not in {'app.js', 'audio-engine.js', 'styles.css', 'i18n.js', 'ui.js'}:
         abort(404)
     return send_from_directory(ROOT, name)
 
@@ -136,7 +138,7 @@ def assets(name):
 def get_session():
     session.setdefault('csrf', secrets.token_urlsafe(32))
     u = user()
-    return jsonify(csrf=session['csrf'], user=dict(u) if u else None,
+    return jsonify(csrf=session['csrf'], user=dict(u) if u else None, trial=TRIAL,
                    payments=bool(os.environ.get('STRIPE_SECRET_KEY') and os.environ.get('STRIPE_PRICE_ID') and os.environ.get('STRIPE_WEBHOOK_SECRET')))
 
 
@@ -248,9 +250,9 @@ def run_ffmpeg(args):
 @app.post('/api/desuno')
 def desuno():
     u = auth()
-    if not u:
+    if not u and not TRIAL:
         return fail('Sign in and verify your email first.', 401)
-    if not limit('process:' + str(u['id']), 20, 3600):
+    if not limit('process:' + (str(u['id']) if u else request.remote_addr or 'anon'), 40 if TRIAL else 20, 3600):
         return fail('Too many requests. Try later.', 429)
     strength = request.form.get('strength', 'strong')
     settings = {'light':(0.25,-1.0,-0.5,-1.0,-0.6), 'medium':(0.48,-2.0,-1.0,-2.0,-1.2), 'strong':(0.72,-3.2,-1.6,-3.1,-2.0)}
@@ -261,10 +263,12 @@ def desuno():
     except (ValueError, subprocess.SubprocessError, OSError):
         return fail('Invalid audio file or audio exceeds 15 minutes.')
     with temp:
-        with db() as con:
-            result = con.execute('UPDATE users SET credits=credits-1 WHERE id=? AND verified=1 AND credits>0', (u['id'],))
-            if result.rowcount != 1:
-                return fail('No credits left.', 402)
+        metered = bool(u) and not TRIAL
+        if metered:
+            with db() as con:
+                result = con.execute('UPDATE users SET credits=credits-1 WHERE id=? AND verified=1 AND credits>0', (u['id'],))
+                if result.rowcount != 1:
+                    return fail('No credits left.', 402)
         try:
             amount, shelf, presence, peak, top = settings[strength]
             filters = f'deesser=i={amount}:m=0.5:f=0.5,equalizer=f=3500:t=q:w=0.8:g={presence},equalizer=f=6300:t=q:w=1:g={peak},equalizer=f=10000:t=q:w=1.2:g={top},highshelf=f=7500:g={shelf},highshelf=f=14000:g=0.35'
@@ -274,19 +278,20 @@ def desuno():
             if len(payload) <= 44:
                 raise ValueError('Empty output')
         except Exception:
-            with db() as con:
-                con.execute('UPDATE users SET credits=credits+1 WHERE id=?', (u['id'],))
+            if metered:
+                with db() as con:
+                    con.execute('UPDATE users SET credits=credits+1 WHERE id=?', (u['id'],))
             app.logger.exception('Processing failed; credit refunded')
-            return fail('Processing failed. Your credit was returned.', 500)
+            return fail('Processing failed. Please try again.' if TRIAL else 'Processing failed. Your credit was returned.', 500)
     return send_file(io.BytesIO(payload), mimetype='audio/wav', download_name='antislopy.wav')
 
 
 @app.post('/api/encode')
 def encode():
     u = auth()
-    if not u:
+    if not u and not TRIAL:
         return fail('Sign in first.', 401)
-    if not limit('encode:' + str(u['id']), 30, 3600):
+    if not limit('encode:' + (str(u['id']) if u else request.remote_addr or 'anon'), 60 if TRIAL else 30, 3600):
         return fail('Too many requests. Try later.', 429)
     bitrate = request.form.get('bitrate', '192')
     if bitrate not in ('96','128','192','256','320'):

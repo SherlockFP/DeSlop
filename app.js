@@ -11,7 +11,8 @@ const strengthInput = $('#strength');
 const audioPlayer = $('#audioPlayer');
 const audioContext = new (window.AudioContext || window.webkitAudioContext)();
 const state = { file: null, decoded: null, desuno: null, previewUrl: null, currentKind: 'desuno', busy: false };
-let csrf = '', currentUser = null, payments = false;
+const emit = (type, detail = {}) => window.dispatchEvent(new CustomEvent('ds', { detail: { type, ...detail } }));
+let csrf = '';
 async function requestApi(path, body) {
   const headers = {'X-CSRF-Token': csrf};
   if (!(body instanceof FormData)) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(body || {}); }
@@ -20,26 +21,18 @@ async function requestApi(path, body) {
   return response;
 }
 async function refreshSession() {
-  const data = await (await fetch('/api/session')).json(); csrf = data.csrf; currentUser = data.user; payments = data.payments;
-  $('#accountBalance').textContent = currentUser ? `${currentUser.credits} CREDITS` : '2 FREE';
-  $('#accountButton').textContent = currentUser ? currentUser.email : t('signin');
-  $('#logoutButton').classList.toggle('hidden', !currentUser);
-  $('#planNotice').textContent = payments ? 'Price is shown at secure checkout.' : t('planpending');
+  const response = await fetch('/api/session');
+  if (!response.ok) throw new Error('Audio service is not connected.');
+  csrf = (await response.json()).csrf;
+  $('#serviceNotice').classList.add('hidden');
 }
 setLanguage(localStorage.getItem('antislopy-language') || 'en');
-$('#language').addEventListener('change', e => { setLanguage(e.target.value); if (currentUser) $('#accountButton').textContent = currentUser.email; });
-refreshSession().catch(() => setStatus('Server is unavailable.', 'error'));
-$('#accountButton').addEventListener('click', () => $('#accountDialog').showModal());
-$('#closeDialog').addEventListener('click', () => $('#accountDialog').close());
-$('#accountForm').addEventListener('submit', async e => { e.preventDefault(); try { const data = await (await requestApi('/api/login', {email:$('#accountEmail').value,password:$('#accountPassword').value})).json(); csrf=data.csrf; await refreshSession(); $('#accountDialog').close(); } catch (e) { $('#authMessage').textContent=e.message; } });
-$('#registerButton').addEventListener('click', async () => { if (!$('#accountForm').reportValidity()) return; try { const data=await (await requestApi('/api/register',{email:$('#accountEmail').value,password:$('#accountPassword').value})).json(); $('#authMessage').textContent=data.message; if (data.dev_verify_link) { const a=document.createElement('a'); a.href=data.dev_verify_link; a.textContent=' Open local verification link'; a.target='_blank'; $('#authMessage').append(a); } } catch (e) { $('#authMessage').textContent=e.message; } });
-$('#logoutButton').addEventListener('click', async () => { try { await requestApi('/api/logout',{}); await refreshSession(); $('#accountDialog').close(); } catch(e) { $('#authMessage').textContent=e.message; } });
-$('#checkoutButton').addEventListener('click', async () => { if (!currentUser) { $('#accountDialog').showModal(); return; } if (!payments) { $('#planNotice').textContent=t('planpending'); return; } try { const data=await (await requestApi('/api/checkout',{})).json(); location.href=data.url; } catch(e) { $('#planNotice').textContent=e.message; } });
+$('#language').addEventListener('change', e => setLanguage(e.target.value));
+refreshSession().catch(() => { $('#serviceNotice').classList.remove('hidden'); setStatus('Audio service is not connected.', 'error'); });
 
-function sliderFill(input, color = '#d9a565') {
-  const min = Number(input.min || 0), max = Number(input.max || 100), value = Number(input.value);
-  const pct = ((value - min) / (max - min)) * 100;
-  input.style.background = `linear-gradient(90deg,${color} 0%,${color} ${pct}%,#39372f ${pct}%,#39372f 100%)`;
+function sliderFill(input) {
+  const min = Number(input.min || 0), max = Number(input.max || 100);
+  input.style.setProperty('--p', `${((Number(input.value) - min) / (max - min)) * 100}%`);
 }
 function formatTime(seconds) {
   if (!Number.isFinite(seconds)) return '0:00';
@@ -55,7 +48,7 @@ function setBusy(busy, label = '') {
   processButton.disabled = busy || !state.decoded;
   fileInput.disabled = busy;
   $('#removeFile').disabled = busy;
-  processButtonText.textContent = busy ? label : state.decoded ? 'Start treatment · 1 credit' : state.file ? 'Preparing audio…' : 'Choose a track first';
+  processButtonText.textContent = busy ? label : state.decoded ? 'Start treatment' : state.file ? 'Preparing audio…' : 'Choose a track first';
   $('#previewButton').disabled = busy || !state.desuno;
   $('#exportButton').disabled = busy || !state.desuno;
 }
@@ -89,6 +82,7 @@ function setFile(file) {
   file.arrayBuffer().then((bytes) => audioContext.decodeAudioData(bytes)).then((buffer) => {
     if (state.file !== file) return;
     state.decoded = buffer;
+    emit('loaded', { buffer, name: file.name });
     $('#durationLabel').textContent = `${formatTime(buffer.duration)} · ${buffer.numberOfChannels} kanal · ${Math.round(buffer.sampleRate / 1000)} kHz`;
     $('#trackSubtitle').textContent = `${formatTime(buffer.duration)} · Ready to process`;
     setStatus('Your track is ready to process.', 'success');
@@ -105,7 +99,7 @@ function setFile(file) {
 fileInput.addEventListener('change', () => setFile(fileInput.files?.[0]));
 $('#removeFile').addEventListener('click', (event) => {
   event.preventDefault(); event.stopPropagation();
-  fileInput.value = ''; state.file = null; state.decoded = null; state.desuno = null;
+  fileInput.value = ''; state.file = null; state.decoded = null; state.desuno = null; emit('reset');
   $('#fileChip').classList.add('hidden'); $('#durationLabel').textContent = 'No file selected';
   $('#trackTitle').textContent = 'Your treated track'; $('#trackSubtitle').textContent = 'Choose an audio file'; $('#trackState').textContent = 'WAITING';
   $('#effectsLock').classList.remove('hidden'); $('#effectControls').classList.add('hidden'); $('#player').classList.add('hidden'); $('#listenEmpty').classList.remove('hidden');
@@ -125,16 +119,14 @@ const getSettings = () => ({ speed: Number($('#speed').value), pitch: Number($('
 
 processButton.addEventListener('click', async () => {
   if (!state.decoded || state.busy) return;
-  if (!currentUser) { $('#accountDialog').showModal(); return; }
-  if (currentUser.credits <= 0) { setStatus('No credits left. Explore Pro for more.', 'error'); return; }
-  setBusy(true, 'Processing…'); setStatus('Uploading and processing your track…');
+  setBusy(true, 'Processing…'); setStatus('Uploading and processing your track…'); emit('processing');
   try {
     await audioContext.resume();
     const form = new FormData(); form.append('file', state.file); form.append('strength', getStrength());
     const response = await requestApi('/api/desuno', form);
     const result = await audioContext.decodeAudioData(await response.arrayBuffer());
     if (!(result instanceof AudioBuffer)) throw new TypeError('processDesuno bir AudioBuffer döndürmedi.');
-    state.desuno = result;
+    state.desuno = result; emit('treated', { buffer: result });
     $('#trimStart').value = 0; $('#trimEnd').value = result.duration.toFixed(2);
     $('#trimStart').max = result.duration; $('#trimEnd').max = result.duration;
     await refreshSession();
@@ -149,7 +141,7 @@ processButton.addEventListener('click', async () => {
     setStatus('Treatment complete. Adjust, preview or export your track.', 'success');
   } catch (error) {
     console.error('Desuno processing failed:', error);
-    setStatus(`Processing failed: ${error?.message || 'audio processing error'}`, 'error');
+    setStatus(`Processing failed: ${error?.message || 'audio processing error'}`, 'error'); emit('failed');
     await refreshSession().catch(() => {});
   } finally { setBusy(false); }
 });
@@ -164,7 +156,7 @@ async function loadPlayer(blob, playable = true) {
 }
 $('#previewButton').addEventListener('click', async () => {
   if (!state.desuno || state.busy) return;
-  setBusy(true, 'Preparing preview…'); $('#previewButton').textContent = 'Preparing preview…'; setStatus('Preparing preview…');
+  setBusy(true, 'Preparing preview…'); $('#previewButton .lbl').textContent = 'Preparing preview…'; setStatus('Preparing preview…');
   try {
     await audioContext.resume();
     const mixed = await renderMix(state.desuno, getSettings());
@@ -172,14 +164,14 @@ $('#previewButton').addEventListener('click', async () => {
     if (!(wav instanceof Blob)) throw new TypeError('encodeWav bir Blob döndürmedi.');
     await loadPlayer(wav);
     state.currentKind = 'preview'; $('#playerLabel').textContent = 'EFFECTS PREVIEW'; $('#toggleProcessed').textContent = 'TREATED TRACK ↗';
-    await audioPlayer.play(); $('#playButton').textContent = 'Ⅱ';
+    await audioPlayer.play();
     setStatus('Preview ready.', 'success');
   } catch (error) { console.error('Preview failed:', error); setStatus(`Preview failed: ${error?.message || 'audio processing error'}`, 'error'); }
-  finally { setBusy(false); $('#previewButton').textContent = `▶ ${t('preview')}`; }
+  finally { setBusy(false); $('#previewButton .lbl').textContent = t('preview'); }
 });
 $('#exportButton').addEventListener('click', async () => {
   if (!state.desuno || state.busy) return;
-  setBusy(true, 'Preparing export…'); $('#exportButton').textContent = 'Preparing export…'; setStatus('Efektler uygulanıyor ve Preparing export…');
+  setBusy(true, 'Preparing export…'); $('#exportButton .lbl').textContent = 'Preparing export…'; setStatus('Efektler uygulanıyor ve Preparing export…');
   try {
     const mixed = await renderMix(state.desuno, getSettings());
     let wav = encodeWav(mixed); let extension = 'wav';
@@ -189,7 +181,7 @@ $('#exportButton').addEventListener('click', async () => {
     document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
     setStatus('Export ready.', 'success');
   } catch (error) { console.error('Export failed:', error); setStatus(`Export failed: ${error?.message || 'audio processing error'}`, 'error'); }
-  finally { setBusy(false); $('#exportButton').textContent = `↓ ${t('export')}`; }
+  finally { setBusy(false); $('#exportButton .lbl').textContent = t('export'); }
 });
 $('#playButton').addEventListener('click', async () => {
   if (!audioPlayer.src) {
