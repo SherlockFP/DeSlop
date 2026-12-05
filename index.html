@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0d0e11">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src blob:">
-  <meta name="description" content="Load a track, polish it with Desuno, remix it live and bounce to WAV in your browser.">
+  <meta name="description" content="DeSlop Studio: clean up the glassy AI sound, set the volume, pick a style and download. Free, no account, runs in your browser.">
   <title>DeSlop Studio — A more human sound</title>
-  <link rel="stylesheet" href="./styles.css?v=7">
-  <script type="module" src="./app.js?v=7"></script>
+  <link rel="stylesheet" href="./styles.css?v=10">
+  <script type="module" src="./app.js?v=10"></script>
 </head>
 <body data-stage="load" data-playing="false" data-has-file="false" data-treated="false" data-busy="false">
   <header class="masthead">
@@ -21,15 +21,22 @@
         <span>DeSlop</span>
       </a>
       <nav id="stageNav" aria-label="Booth stages">
-        <a href="#stage-load" data-stage-link="load" class="is-current"><span aria-hidden="true">01</span> Load</a>
-        <a href="#stage-treat" data-stage-link="treat"><span aria-hidden="true">02</span> Desuno</a>
-        <a href="#stage-norm" data-stage-link="norm"><span aria-hidden="true">03</span> Level</a>
-        <a href="#stage-remix" data-stage-link="remix"><span aria-hidden="true">04</span> Remix</a>
-        <a href="#stage-export" data-stage-link="export"><span aria-hidden="true">05</span> Export</a>
+        <a href="#stage-load" data-stage-link="load" class="is-current"><span aria-hidden="true">01</span> Load song</a>
+        <a href="#stage-treat" data-stage-link="treat"><span aria-hidden="true">02</span> Clean</a>
+        <a href="#stage-norm" data-stage-link="norm"><span aria-hidden="true">03</span> Volume</a>
+        <a href="#stage-remix" data-stage-link="remix"><span aria-hidden="true">04</span> Style</a>
+        <a href="#stage-export" data-stage-link="export"><span aria-hidden="true">05</span> Download</a>
       </nav>
-      <span class="local-status"><i aria-hidden="true"></i> On-device audio</span>
+      <span class="local-status"><i aria-hidden="true"></i> Private: stays on your device</span>
     </div>
   </header>
+  <div class="guide" id="guide" role="status" aria-live="polite">
+    <div class="shell guide-inner">
+      <span class="guide-step" id="guideStep">STEP 1 OF 5</span>
+      <b id="guideTitle">Add your song</b>
+      <span id="guideText">Drop an MP3 or WAV anywhere on this page, or press “Add your song”.</span>
+    </div>
+  </div>
 
   <main>
     <section id="stage-load" class="booth is-active" data-stage="load" aria-labelledby="loadTitle">
@@ -72,7 +79,7 @@
         <div class="hero-copy">
           <p class="station"><i aria-hidden="true"></i> The 2 A.M. booth</p>
           <h1 id="loadTitle">Stop listening.<br><em>Start spinning.</em></h1>
-          <p class="intro">Load a track, take the edge off, and make it your own.</p>
+          <p class="intro">Drop a song. We clean up the glassy AI sound, set the volume, then you pick a style and download it. Free, no account.</p>
 
           <div class="load-bay">
             <input id="fileInput" class="visually-hidden" type="file" accept="audio/*" aria-label="Load a track">
@@ -80,7 +87,7 @@
               <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
                 <path d="M4 20h7l3 5h8l3-5h7v11H4zM4 20l5-8h4m19 8-5-8h-4M18 4v14m-5-5 5 5 5-5"/>
               </svg>
-              <span><strong>Load a track</strong><small>Drop audio here or browse</small></span>
+              <span><strong>Add your song</strong><small>Drop an MP3 or WAV here, or click to browse</small></span>
               <span class="load-arrow" aria-hidden="true">↗</span>
             </label>
           </div>
@@ -133,8 +140,8 @@
     <div class="shell rack">
       <section id="stage-stems" class="hardware module stems" aria-labelledby="stemsTitle">
         <div class="module-head">
-          <div><p class="engraved">Stem rescue</p><h2 id="stemsTitle">Vocal drift fix</h2></div>
-          <span class="power is-on" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Auto</span></span>
+          <div><p class="engraved">Optional · automatic</p><h2 id="stemsTitle">Fix a drifting voice</h2></div>
+          <span class="power is-on" aria-hidden="true"><i></i><span class="standby">Waiting</span><span class="online">Auto</span></span>
         </div>
         <p class="stem-hint">Did the voice slide up or down halfway through? Drop the vocal stem (and the instrumental). I find the timbre drift and pull it back by itself.</p>
         <div class="stem-slots">
@@ -155,12 +162,13 @@
 
       <section id="stage-treat" class="hardware module fx is-locked" data-stage="treat" aria-labelledby="treatTitle">
         <div class="module-head">
-          <div><p class="engraved">FX unit</p><h2 id="treatTitle">Desuno</h2></div>
-          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+          <div><p class="engraved">Step 2 · automatic</p><h2 id="treatTitle">Clean up the AI sound</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Waiting</span><span class="online">Ready</span></span>
         </div>
+        <p class="plain">AI songs often sound glassy and harsh. This softens that. It runs by itself when you add a song. Choose how strong below.</p>
         <div class="fx-depth">
           <div class="control-head">
-            <label for="strength">Polish depth</label>
+            <label for="strength">How strong?</label>
             <output id="strengthValue" class="lcd" for="strength">Strong</output>
           </div>
           <div class="depth-scale">
@@ -170,16 +178,17 @@
         </div>
         <p id="desunoStatus" class="lcd status" role="status"></p>
         <div class="fx-actions">
-          <button id="desunoBtn" type="button" disabled><i aria-hidden="true"></i> Run again</button>
-          <button id="skipDesuno" type="button" disabled aria-label="Bypass Desuno, skip this step"><i aria-hidden="true"></i> Bypass</button>
+          <button id="desunoBtn" type="button" disabled><i aria-hidden="true"></i> Do it again</button>
+          <button id="skipDesuno" type="button" disabled aria-label="Skip cleaning"><i aria-hidden="true"></i> Skip</button>
         </div>
       </section>
 
       <section id="stage-norm" class="hardware module level is-locked" data-stage="norm" aria-labelledby="normTitle">
         <div class="module-head">
-          <div><p class="engraved">Loudness unit</p><h2 id="normTitle">Level</h2></div>
-          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+          <div><p class="engraved">Step 3</p><h2 id="normTitle">Set the volume</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Waiting</span><span class="online">Ready</span></span>
         </div>
+        <p class="plain">Spotify, YouTube and others play every song at a set volume. Pick where you will post it and we match that volume, without distortion.</p>
         <div class="targets" role="group" aria-label="Loudness target">
           <button type="button" data-lufs="-14" class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg><b>-14</b><small>Spotify · YouTube</small></button>
           <button type="button" data-lufs="-16"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>-16</b><small>Apple · Podcasts</small></button>
@@ -187,7 +196,7 @@
           <button type="button" data-lufs="-10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 6 13h5l-1 8 8-11h-5z"/></svg><b>-10</b><small>Club · SoundCloud</small></button>
         </div>
         <div class="fx-depth">
-          <div class="control-head"><label for="lufs">Custom target</label><output id="lufsOut" class="lcd" for="lufs">-14.0 LUFS</output></div>
+          <div class="control-head"><label for="lufs">Or set your own volume</label><output id="lufsOut" class="lcd" for="lufs">-14.0 LUFS</output></div>
           <div class="depth-scale"><input id="lufs" class="fader" type="range" min="-30" max="-6" step="0.5" value="-14"></div>
           <div class="endpoints"><span>-30</span><span>-6 LUFS</span></div>
         </div>
@@ -199,21 +208,22 @@
         </dl>
         <p id="normStatus" class="lcd status" role="status"></p>
         <div class="fx-actions">
-          <button id="toEdit" type="button" disabled><i aria-hidden="true"></i> Continue to edit</button>
-          <button id="skipNorm" type="button" disabled aria-label="Bypass leveling"><i aria-hidden="true"></i> Bypass</button>
-          <button id="dlNorm" type="button" disabled>24-bit WAV</button>
+          <button id="toEdit" type="button" disabled><i aria-hidden="true"></i> Next: pick a style</button>
+          <button id="skipNorm" type="button" disabled aria-label="Skip volume step"><i aria-hidden="true"></i> Skip</button>
+          <button id="dlNorm" type="button" disabled>Download this version</button>
         </div>
       </section>
 
       <section id="stage-remix" class="hardware module mixer is-locked" data-stage="remix" aria-labelledby="remixTitle">
         <div class="module-head">
-          <div><p class="engraved">Live mixer</p><h2 id="remixTitle">Remix</h2></div>
-          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+          <div><p class="engraved">Step 4</p><h2 id="remixTitle">Pick a style</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Waiting</span><span class="online">Ready</span></span>
         </div>
+        <p class="plain">Tap a style to change the mood. Speed and pitch move together, like a record. Press play (bottom left) to hear it live.</p>
         <div class="mixer-controls">
           <div class="mix-top">
             <fieldset class="performance">
-              <legend>Performance pads</legend>
+              <legend>Styles · tap one</legend>
               <div class="pad-grid">
                 <button type="button" data-preset="nightcore" class="is-active"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 6.5a9 9 0 1 0 4.5 14.8A10 10 0 0 1 21 6.5z"/><path d="M26 6v4M24 8h4M8 5v3M6.5 6.5h3"/></svg><span class="pad-name">Nightcore</span><small>1.20x + verb</small></button>
                 <button type="button" data-preset="slowed"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4c4.5 6 7 9.5 7 13a7 7 0 0 1-14 0c0-3.5 2.5-7 7-13z"/><path d="M12.5 18.5a3.5 3.5 0 0 0 3 3"/></svg><span class="pad-name">Slowed + reverb</span><small>0.85x deep verb</small></button>
@@ -232,7 +242,7 @@
                 <div class="record"><div class="slipmat"><i></i></div></div>
               </div>
               <div class="channel tempo">
-                <label for="speed">Tempo</label>
+                <label for="speed">Speed</label>
                 <div class="channel-track"><input id="speed" class="fader vertical" type="range" min="0.5" max="2" step="0.01" value="1.2" style="--p:46.67%"></div>
                 <output id="speedOut" class="lcd" for="speed">1.20×</output>
               </div>
@@ -271,10 +281,10 @@
           </div>
 
           <fieldset class="loop-fields">
-            <legend>Loop trim <span>· seconds</span></legend>
+            <legend>Cut the ends <span>· seconds</span></legend>
             <div class="loop-inputs">
-              <label for="trimStart">Loop in<input id="trimStart" class="lcd" type="number" min="0" step="0.1" value="0" inputmode="decimal"></label>
-              <label for="trimEnd">Loop out<input id="trimEnd" class="lcd" type="number" min="0" step="0.1" placeholder="0.0" inputmode="decimal"></label>
+              <label for="trimStart">Start at<input id="trimStart" class="lcd" type="number" min="0" step="0.1" value="0" inputmode="decimal"></label>
+              <label for="trimEnd">End at<input id="trimEnd" class="lcd" type="number" min="0" step="0.1" placeholder="0.0" inputmode="decimal"></label>
             </div>
           </fieldset>
         </div>
@@ -282,10 +292,11 @@
 
       <section id="stage-export" class="hardware module recorder is-locked" data-stage="export" aria-labelledby="exportTitle">
         <div class="module-head">
-          <div><p class="engraved">Recorder</p><h2 id="exportTitle">Export</h2></div>
-          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+          <div><p class="engraved">Step 5</p><h2 id="exportTitle">Download</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Waiting</span><span class="online">Ready</span></span>
         </div>
-        <button id="exportBtn" type="button" disabled><i aria-hidden="true"></i> Bounce to WAV</button>
+        <p class="plain">Happy with it? Download your finished song as a high-quality WAV file.</p>
+        <button id="exportBtn" type="button" disabled><i aria-hidden="true"></i> Download WAV</button>
         <p id="exportStatus" class="lcd status" role="status"></p>
       </section>
     </div>

@@ -669,3 +669,36 @@ body[data-has-file="true"] #wave { cursor: crosshair; }
 .power.is-on i{background:#b9f27c;box-shadow:0 0 6px #b9f27c}
 .power.is-on .standby{display:none}.power.is-on .online{display:inline}
 @media(max-width:520px){.stem-slots{grid-template-columns:1fr}}
+
+/* ===== clarity: next-step guide + plain helper text ===== */
+.guide{position:sticky;top:var(--header,72px);z-index:19;background:linear-gradient(#1b1d27f2,#14151cf2);border-block:1px solid #3b3d46}
+.guide-inner{display:flex;align-items:center;gap:14px;padding-block:10px;flex-wrap:wrap}
+.guide-step{font:700 .66rem var(--mono);letter-spacing:.12em;color:#10131a;background:#ff84c3;padding:4px 8px;border-radius:3px;white-space:nowrap}
+.guide b{font:800 1rem/1.2 var(--label);letter-spacing:.02em;text-transform:uppercase}
+#guideText{font-size:.85rem;color:#b9bfd2;flex:1 1 280px}
+.guide.is-busy .guide-step{background:#85d0fb}
+.plain{margin:2px 0 14px;font-size:.82rem;line-height:1.5;color:#b2b8cb}
+@media(max-width:700px){.guide{top:var(--header,64px)}.guide-inner{gap:6px 10px;padding-block:8px}#guideText{font-size:.78rem}}
+
+/* ===== motion polish (transform/opacity only) ===== */
+.reveal{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.8,.2,1) var(--d,0ms),transform .7s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
+.reveal.in{opacity:1;transform:none}
+.guide.pop .guide-inner{animation:guidepop .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes guidepop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.guide{position:sticky;overflow:hidden}
+.guide.is-busy::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:35%;background:linear-gradient(90deg,transparent,#85d0fb,transparent);animation:sweep 1.4s linear infinite}
+@keyframes sweep{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.pad-grid button.pop,.targets button.pop{animation:padpop .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes padpop{0%{transform:scale(.94)}55%{transform:scale(1.05)}100%{transform:scale(1)}}
+#toEdit.is-ready,#exportBtn.is-ready,#desunoBtn.is-ready{position:relative}
+#toEdit.is-ready::after,#exportBtn.is-ready::after{content:"";position:absolute;inset:-2px;border:2px solid currentColor;border-radius:7px;opacity:0;animation:readyring 1.8s ease-out infinite;pointer-events:none}
+@keyframes readyring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.07,1.25);opacity:0}}
+.hero-copy>*{animation:heroin .8s cubic-bezier(.2,.8,.2,1) both}
+.hero-copy>*:nth-child(2){animation-delay:.08s}.hero-copy>*:nth-child(3){animation-delay:.16s}.hero-copy>*:nth-child(4){animation-delay:.24s}
+@keyframes heroin{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+.stem-slot.has-file svg{animation:padbeat 1.6s ease-in-out infinite}
+.moves li svg{transition:transform .5s cubic-bezier(.2,.8,.2,1)}.moves li:hover svg{transform:rotate(-8deg) scale(1.12)}
+.brand svg{transition:transform .6s cubic-bezier(.2,.8,.2,1)}.brand:hover svg{transform:rotate(-6deg) scale(1.08)}
+@media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.guide.is-busy::after,#toEdit.is-ready::after,#exportBtn.is-ready::after,.hero-copy>*{animation:none}}
+
+.module,.howto,.booth{scroll-margin-top:132px}

@@ -1,5 +1,5 @@
-import { processDesuno, renderMix, normalizeBuffer, encodeWav24, peaks, Player } from './audio.js?v=7';
-import { fixVocalDrift, mixBuffers } from './drift.js?v=7';
+import { processDesuno, renderMix, normalizeBuffer, encodeWav24, peaks, Player } from './audio.js?v=10';
+import { fixVocalDrift, mixBuffers } from './drift.js?v=10';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -31,8 +31,15 @@ const active = () => (S.ab === 'treated' && processed()) || S.original;
 const setBusy = (b) => { S.busy = b; body.dataset.busy = String(b); $('#desunoBtn').disabled = b || !S.original; $('#skipDesuno').disabled = b || !S.original; $('#normBtn') && ($('#normBtn').disabled = b); $('#skipNorm').disabled = b || !S.original; $('#toEdit').disabled = b || !S.original; $('#dlNorm').disabled = b || !S.leveled; $$('[data-lufs]').forEach(x => { x.disabled = b || !S.original; }); $('#exportBtn').disabled = b || !S.original || !isUnlocked('remix'); };
 const isUnlocked = (st) => STAGES.indexOf(st) <= STAGES.indexOf(S.stage);
 
+const GUIDE = {
+  load: ['STEP 1 OF 5', 'Add your song', 'Drop an MP3 or WAV anywhere on this page. Have Suno stems? Use “Fix a drifting voice” below.'],
+  treat: ['STEP 2 OF 5', 'Cleaning the AI sound…', 'This happens by itself and takes a few seconds. Press play to listen meanwhile.'],
+  norm: ['STEP 3 OF 5', 'Choose how loud', 'Tap where you will post it (Spotify, YouTube, Apple…). Then press “Next: pick a style”.'],
+  remix: ['STEPS 4–5', 'Pick a style, then download', 'Tap a style like Nightcore or Slowed + reverb. Press play to hear it. When you like it, press “Download WAV”.']
+};
+function setGuide(stage) { const gd = $('#guide'); gd.classList.remove('pop'); void gd.offsetWidth; gd.classList.add('pop'); const g = GUIDE[stage] || GUIDE.load; $('#guideStep').textContent = g[0]; $('#guideTitle').textContent = g[1]; $('#guideText').textContent = g[2]; $('#guide').classList.toggle('is-busy', stage === 'treat'); }
 function setStage(stage, scroll = true) {
-  S.stage = stage; body.dataset.stage = stage;
+  S.stage = stage; body.dataset.stage = stage; setGuide(stage === 'export' ? 'remix' : stage);
   const idx = STAGES.indexOf(stage);
   STAGES.forEach((st, i) => {
     const sec = $(`#stage-${st}`); if (!sec) return;
@@ -133,7 +140,7 @@ input.addEventListener('change', () => loadFile(input.files?.[0]));
 const dz = $('#dropzone');
 ['dragenter', 'dragover'].forEach(n => addEventListener(n, (e) => { if (e.dataTransfer?.types?.includes('Files')) { e.preventDefault(); dz.classList.add('is-dragging'); } }));
 ['dragleave', 'drop'].forEach(n => addEventListener(n, (e) => { if (n === 'drop' || !e.relatedTarget) dz.classList.remove('is-dragging'); }));
-addEventListener('drop', (e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); loadFile(e.dataTransfer.files[0]); } });
+addEventListener('drop', (e) => { if (e.target.closest?.('.stem-slot')) return; if (e.dataTransfer?.files?.length) { e.preventDefault(); loadFile(e.dataTransfer.files[0]); } });
 
 /* ---------- stem rescue: auto vocal drift fix ---------- */
 const ST = { vocal: null, inst: null, fixedVocal: null, name: 'stems' };
@@ -145,7 +152,8 @@ function drawDrift(rep) {
   line(rep.curve, '#ffb26b'); if (rep.after?.length) line(rep.after, '#b9f27c');
 }
 async function stemChanged(kind, file) {
-  if (!file || S.busy) return;
+  if (!file) return;
+  if (S.busy) { toast('Still working on the last step. Drop it again in a few seconds.'); $('#driftStatus').textContent = 'Busy right now. Try again in a few seconds.'; return; }
   try {
     setBusy(true); await player.ctx.resume();
     const buf = await player.ctx.decodeAudioData(await file.arrayBuffer());
@@ -163,8 +171,14 @@ async function stemChanged(kind, file) {
     await ingest(raw, { name: `${ST.name}.wav` }, fixed);
   } catch (err) { console.error(err); setBusy(false); $('#driftStatus').textContent = 'That didn’t work. Try a WAV or MP3 stem?'; toast(`Stem didn’t open: ${err?.message || 'audio error'}`); }
 }
-$('#vocalInput').addEventListener('change', (e) => stemChanged('vocal', e.target.files?.[0]));
-$('#instInput').addEventListener('change', (e) => stemChanged('inst', e.target.files?.[0]));
+const stemInputs = { vocal: ['#vocalInput', '#vocalDrop'], inst: ['#instInput', '#instDrop'] };
+for (const [kind, [inp, slot]] of Object.entries(stemInputs)) {
+  const el = $(inp), box = $(slot);
+  el.addEventListener('change', async () => { const f = el.files?.[0]; await stemChanged(kind, f); el.value = ''; });
+  box.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); box.classList.add('is-dragging'); });
+  box.addEventListener('dragleave', () => box.classList.remove('is-dragging'));
+  box.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); box.classList.remove('is-dragging'); stemChanged(kind, e.dataTransfer?.files?.[0]); });
+}
 drawDrift(null);
 
 /* ---------- desuno ---------- */
@@ -178,7 +192,7 @@ async function runDesuno() {
   try {
     await new Promise(r => setTimeout(r, 40));
     S.treated = await processDesuno(base(), ['', 'light', 'medium', 'strong'][strength.value]);
-    body.dataset.treated = 'true'; $('#desunoStatus').textContent = 'Done. Original vs Treated is on the crossfader.';
+    body.dataset.treated = 'true'; $('#desunoStatus').textContent = 'Done. Use the ORIGINAL / TREATED switch at the bottom to hear the difference.';
     setBusy(false); setStage('norm'); await runLevel(); if (wasPlaying) await player.play(); syncPlaying(); kick();
   } catch (err) { console.error(err); setBusy(false); $('#desunoStatus').textContent = 'That didn’t work. Try again?'; toast(`That didn’t work: ${err?.message || 'audio error'}`); }
 }
@@ -261,3 +275,14 @@ $('#exportBtn').disabled = true; $('#desunoBtn').disabled = true; $('#skipDesuno
 setStage('load', false);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });
 size(); draw();
+
+/* ---------- motion polish ---------- */
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+  const io = new IntersectionObserver((es) => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } }), { threshold: 0.12 });
+  $$('.module, .howto h2, .moves li, .footer').forEach((el, i) => { el.classList.add('reveal'); el.style.setProperty('--d', `${(i % 4) * 70}ms`); io.observe(el); });
+}
+$$('[data-preset], [data-lufs]').forEach(b => b.addEventListener('click', () => { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }));
+const readyWatch = () => { ['#toEdit', '#exportBtn'].forEach(id => { const el = $(id); el.classList.toggle('is-ready', !el.disabled && !S.busy); }); };
+setInterval(readyWatch, 400);
+
+setTimeout(() => $$('.reveal').forEach(el => el.classList.add('in')), 3000); // safety net if the observer never fires
