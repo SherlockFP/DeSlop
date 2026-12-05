@@ -1,6 +1,29 @@
-// Effect and export rendering after server-side processing.
+// De-essing, effects and export rendering. Everything runs in the browser.
 function option(name, fallback) { const n = Number(name); return Number.isFinite(n) ? n : fallback; }
 function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+
+// Anti-slop treatment: gentle EQ plus a de-esser. The 5-9 kHz band is split off, its loud peaks are pulled down, and it is mixed back.
+const TREAT = { light: [0.25, -1.0, -0.5, -1.0, -0.6], medium: [0.48, -2.0, -1.0, -2.0, -1.2], strong: [0.72, -3.2, -1.6, -3.1, -2.0] };
+export async function processDesuno(buffer, strength = 'strong') {
+  const [amount, shelf, presence, peak, top] = TREAT[strength] || TREAT.strong;
+  const rate = buffer.sampleRate, nyq = rate * 0.45, ch = Math.max(1, Math.min(2, buffer.numberOfChannels));
+  const render = (build, input = buffer) => { const ctx = new OfflineAudioContext(ch, buffer.length, rate); const src = ctx.createBufferSource(); src.buffer = input; build(ctx, src); src.start(0); return ctx.startRendering(); };
+  const dry = await render((ctx, src) => { let node = src; for (const [type, freq, gain, q] of [['peaking', 3500, presence, 0.8], ['peaking', 6300, peak, 1], ['peaking', 10000, top, 1.2], ['highshelf', 7500, shelf, 1], ['highshelf', 14000, 0.35, 1]]) { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = Math.min(freq, nyq); f.gain.value = gain; f.Q.value = q; node.connect(f); node = f; } node.connect(ctx.destination); });
+  // Measure the band after the EQ so the de-esser can never over-subtract.
+  const band = await render((ctx, src) => { const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5000; hp.Q.value = 0.7; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = Math.min(9000, nyq); lp.Q.value = 0.7; src.connect(hp); hp.connect(lp); lp.connect(ctx.destination); }, dry);
+  const thresh = -24 - amount * 14, ratio = 2 + amount * 4, slope = 1 - 1 / ratio;
+  const atk = Math.exp(-1 / (0.002 * rate)), rel = Math.exp(-1 / (0.06 * rate));
+  const d = Array.from({ length: ch }, (_, c) => dry.getChannelData(c)), bd = Array.from({ length: ch }, (_, c) => band.getChannelData(c));
+  let env = 0;
+  for (let i = 0; i < buffer.length; i++) {
+    let level = 0; for (let c = 0; c < ch; c++) { const v = Math.abs(bd[c][i]); if (v > level) level = v; }
+    env = level > env ? level + atk * (env - level) : level + rel * (env - level);
+    const db = env > 1e-5 ? 20 * Math.log10(env) : -100;
+    const gain = db > thresh ? Math.pow(10, -(db - thresh) * slope / 20) : 1;
+    if (gain < 1) for (let c = 0; c < ch; c++) d[c][i] += bd[c][i] * (gain - 1);
+  }
+  return dry;
+}
 
 export async function renderMix(buffer, settings = {}) {
   const speed = clamp(option(settings.speed, 1.2), 0.5, 2);

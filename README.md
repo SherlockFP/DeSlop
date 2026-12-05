@@ -6,7 +6,7 @@ The treatment is an independently implemented FFmpeg de-esser and EQ chain inspi
 
 ## Trial mode
 
-By default (`TRIAL_MODE=1`) there are no accounts or credits: anyone can treat and export, rate limited per IP. Set `TRIAL_MODE=0` to restore accounts and metering (the test suite does this). The server returns 503 if FFmpeg is missing.
+By default (`TRIAL_MODE=1`) there are no accounts or credits: anyone can treat and export, rate limited per IP. Set `TRIAL_MODE=0` to restore accounts and metering (the test suite does this). De-essing runs in the browser, so no FFmpeg is needed for treatment. FFmpeg is only used for MP3 export; without it the app saves a WAV instead.
 
 ## Local development
 
