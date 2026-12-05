@@ -702,3 +702,22 @@ body[data-has-file="true"] #wave { cursor: crosshair; }
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.guide.is-busy::after,#toEdit.is-ready::after,#exportBtn.is-ready::after,.hero-copy>*{animation:none}}
 
 .module,.howto,.booth{scroll-margin-top:132px}
+
+/* ===== v4: one clear column, steps in order, locked steps collapse ===== */
+.booth-grid{min-height:0;padding-block:34px 28px}
+.rack{grid-template-columns:minmax(0,1fr);max-width:1000px;gap:14px;margin-block:10px 30px}
+.rack .stems{grid-column:1;grid-row:1}.rack .fx{grid-column:1;grid-row:2}.rack .level{grid-column:1;grid-row:3}.rack .mixer{grid-column:1;grid-row:4}.rack .recorder{grid-column:1;grid-row:5}
+.rack .module.is-locked>:not(.module-head):not(.plain){display:none}
+.rack .module.is-locked{padding-block:14px 12px}
+.rack .module.is-locked .plain{margin:4px 0 0}
+.rack .module.is-locked .module-head{margin-bottom:0}
+.rack .module.is-locked{opacity:.78}
+.rack .module.is-active{box-shadow:0 0 0 1px var(--module-accent),0 24px 60px -34px var(--module-accent)}
+.stems .stem-slots{max-width:560px}
+.stems #driftCurve{max-width:560px}
+.fx .fx-depth,.level .targets{max-width:640px}
+.level .targets{grid-template-columns:repeat(4,minmax(0,1fr))}
+.level .meters{grid-template-columns:repeat(4,minmax(0,1fr));max-width:640px}
+.level .fx-actions{max-width:640px}
+.fx .fx-actions{max-width:420px}
+@media(max-width:720px){.level .targets{grid-template-columns:repeat(2,minmax(0,1fr))}.level .meters{grid-template-columns:repeat(2,minmax(0,1fr))}}
