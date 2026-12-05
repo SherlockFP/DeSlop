@@ -1,24 +1,43 @@
-import { processDesuno, renderMix, normalizeBuffer, encodeWav24, peaks, Player } from './audio.js?v=11';
-import { fixVocalDrift, mixBuffers } from './drift.js?v=11';
+import { processDesuno, normalizeBuffer, encodeWav24, peaks } from './audio.js?v=12';
+import { renderMix, LivePlayer, stretch, EQ_PRESETS, DEFAULTS } from './fx.js?v=12';
+import { fixVocalDrift, mixBuffers } from './drift.js?v=12';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const body = document.body;
-const player = new Player();
+const player = new LivePlayer();
 const S = { file: null, original: null, treated: null, leveled: null, ab: 'original', stage: 'load', preset: 'nightcore', busy: false, peaks: null };
 const STAGES = ['load', 'treat', 'norm', 'remix', 'export'];
 
+
+const UI0 = { speed: 1, pitch: 0, preserve: false, reverb: 0, room: 'default', bass: 0, mid: 0, treble: 0, rotation: 0, rotDepth: 75, width: 100, haas: 0, chorus: 0, wobble: 0, crackle: 0, hiss: 0, crush: 0 };
 const PRESETS = {
-  nightcore: { speed: 1.2, pitch: 0, reverb: 30, bass: 0, mid: 0, treble: 3 },
-  slowed: { speed: 0.85, pitch: 0, reverb: 45, bass: 2, mid: 0, treble: -1 },
-  sped: { speed: 1.3, pitch: 0, reverb: 15, bass: 0, mid: 0, treble: 1 },
-  lofi: { speed: 0.92, pitch: 0, reverb: 22, bass: 3, mid: -1, treble: -5 },
-  vaporwave: { speed: 0.78, pitch: 0, reverb: 38, bass: 1, mid: 0, treble: -3 },
-  slowdown: { speed: 0.8, pitch: 0, reverb: 0, bass: 0, mid: 0, treble: 0 }
+  original: {},
+  nightcore: { speed: 1.2, reverb: 30, treble: 3 },
+  slowed: { speed: 0.85, reverb: 45, room: 'hall', bass: 1, treble: -1 },
+  sped: { speed: 1.3, preserve: true, reverb: 15, treble: 1 },
+  lofi: { speed: 0.92, reverb: 20, room: 'bathroom', bass: 3, mid: -1, treble: -5, crackle: 15, hiss: 10, crush: 15, wobble: 10 },
+  vaporwave: { speed: 0.78, reverb: 38, room: 'hall', treble: -3, chorus: 40, wobble: 15 },
+  slowdown: { speed: 0.8, preserve: true },
+  eightd: { reverb: 20, rotation: 55, rotDepth: 90 },
+  dreamscape: { speed: 0.78, reverb: 50, room: 'cathedral', bass: -1, treble: 2, width: 160, haas: 10, chorus: 35 },
+  vinyl: { speed: 0.97, bass: 2, treble: -3, crackle: 45, hiss: 25, wobble: 20 },
+  arcade: { speed: 1.1, treble: 4, chorus: 20, crush: 60 }
 };
-const INFO = { nightcore: ['#ff84c3', 'Higher, faster, brighter. Pitch climbs with speed, like a record spun too quick.'], slowed: ['#85d0fb', 'Slower, deeper, wrapped in a big reverb tail. Late-night drive energy.'], sped: ['#ffd490', 'A quick lift without going full chipmunk. Great for hooks.'], lofi: ['#83eace', 'Slightly slow, warm bass, soft highs. Dusty cassette feel.'], vaporwave: ['#d3a9ff', 'Way down, hazy and wide. Mall-at-midnight.'], slowdown: ['#ff9a87', 'Just slower. No reverb, no colour.'], custom: ['#c8d3f0', 'Your own mix. Move any fader and it lands here.'] };
-const NAMES = { slowed: 'Slowed + reverb', slowdown: 'Slow down', lofi: 'Lo-fi' };
-const CONTROLS = [['speed', 'speedOut', v => `${Number(v).toFixed(2)}×`], ['pitch', 'pitchOut', v => `${v > 0 ? '+' : ''}${v} st`], ['reverb', 'reverbOut', v => `${v}%`], ['bass', 'bassOut', v => `${v > 0 ? '+' : ''}${v} dB`], ['mid', 'midOut', v => `${v > 0 ? '+' : ''}${v} dB`], ['treble', 'trebleOut', v => `${v > 0 ? '+' : ''}${v} dB`]];
+const INFO = {
+  original: ['#c8d3f0', 'The untouched track. Start here and tune it yourself.'], nightcore: ['#ff7a3d', 'Higher, faster, brighter. Pitch climbs with speed, like a record spun too quick.'], slowed: ['#85d0fb', 'Slower, deeper, wrapped in a big reverb tail. Late-night drive energy.'], sped: ['#ffd490', 'Faster but the key stays put. Great for hooks.'],
+  lofi: ['#83eace', 'Slightly slow, warm bass, soft highs and a little dust. Cassette feel.'], vaporwave: ['#d3a9ff', 'Way down, hazy and wide. Mall-at-midnight.'], slowdown: ['#ff9a87', 'Just slower, same key. No effects.'], eightd: ['#9ad0ff', 'The sound circles your head. Use headphones.'],
+  dreamscape: ['#d3a9ff', 'Slowed, huge cathedral reverb and ultra-wide stereo.'], vinyl: ['#ffd490', 'A dusty record: crackle, hiss and a slow wobble.'], arcade: ['#c6f45e', 'Crunchy 8-bit sparkle.'], custom: ['#c8d3f0', 'Your own mix. Move any control and it lands here.']
+};
+const NAMES = { slowed: 'Slowed + reverb', slowdown: 'Slow down', lofi: 'Lo-fi', eightd: '8D audio' };
+// [id, output id, formatter]
+const fx = (v) => (v > 0 ? '+' : '') + v;
+const SLIDERS = [
+  ['speed', 'speedOut', v => `${Number(v).toFixed(2)}×`], ['pitch', 'pitchOut', v => `${fx(v)} st`], ['reverb', 'reverbOut', v => `${v}%`],
+  ['bass', 'bassOut', v => `${fx(v)} dB`], ['mid', 'midOut', v => `${fx(v)} dB`], ['treble', 'trebleOut', v => `${fx(v)} dB`],
+  ['rotation', 'rotationOut', v => (Number(v) === 0 ? 'off' : `${v}%`)], ['rotDepth', 'rotDepthOut', v => `${v}%`], ['width', 'widthOut', v => `${v}%`], ['haas', 'haasOut', v => `${Number(v).toFixed(1)} ms`],
+  ['chorus', 'chorusOut', v => `${v}%`], ['wobble', 'wobbleOut', v => `${v}%`], ['crackle', 'crackleOut', v => `${v}%`], ['hiss', 'hissOut', v => `${v}%`], ['crush', 'crushOut', v => `${v}%`]
+];
 
 /* ---------- helpers ---------- */
 let toastTimer;
@@ -99,7 +118,7 @@ addEventListener('keydown', (e) => { if (e.code === 'Space' && !/INPUT|SELECT|TE
 function setAB(which) {
   if (which === 'treated' && !processed()) return;
   S.ab = which; $('#abOriginal').classList.toggle('is-active', which === 'original'); $('#abTreated').classList.toggle('is-active', which === 'treated');
-  if (S.original) { player.setBuffer(active()); S.peaks = peaks(active(), 360); kick(); }
+  if (S.original) { player.setBuffer(active()); S.peaks = peaks(active(), 360); syncStretch(); kick(); }
 }
 $('#abOriginal').addEventListener('click', () => setAB('original'));
 $('#abTreated').addEventListener('click', () => setAB('treated'));
@@ -108,9 +127,9 @@ $('#abTreated').addEventListener('click', () => setAB('treated'));
 const input = $('#fileInput');
 async function ingest(buf, file, fixed) {
   player.pause(); syncPlaying();
-  Object.assign(S, { file, original: buf, fixed, treated: null, leveled: null, ab: 'original' });
+  Object.assign(S, { file, original: buf, fixed, treated: null, leveled: null, ab: 'original', driftDone: !!fixed });
   $('#abTreated').disabled = !fixed; $('#abOriginal').classList.add('is-active'); $('#abTreated').classList.remove('is-active');
-  player.pos = 0; player.start = 0; player.end = buf.duration; player.setBuffer(buf); player.set({ speed: 1, pitch: 0, reverb: 0, low: 0, mid: 0, high: 0 });
+  player.pos = 0; player.start = 0; player.end = buf.duration; player.setBuffer(buf); player.set({ ...DEFAULTS, volume: val('volume', 100) / 100 });
   S.peaks = peaks(buf, 360);
   $('#fileName').textContent = file.name; $('#fileMeta').textContent = `${fmt(buf.duration)} · ${buf.numberOfChannels === 1 ? 'mono' : 'stereo'} · ${Math.round(buf.sampleRate / 1000)} kHz`;
   $('#trimStart').value = 0; $('#trimEnd').value = buf.duration.toFixed(1); $('#trimEnd').max = buf.duration; $('#trimStart').max = buf.duration;
@@ -185,12 +204,24 @@ drawDrift(null);
 const strength = $('#strength');
 const STRENGTH = ['', 'Light', 'Medium', 'Strong'];
 strength.addEventListener('input', () => { $('#strengthValue').textContent = STRENGTH[strength.value]; fill(strength); });
+async function autoDrift() {
+  if (S.fixed || S.driftDone || !S.original) return;
+  S.driftDone = true; $('#desunoStatus').textContent = 'Checking the voice for drift…'; drawDrift(null);
+  $('#driftStatus').textContent = 'Listening for the voice sliding… 0%';
+  try {
+    const rep = await fixVocalDrift(S.original, { onProgress: (x) => { $('#driftStatus').textContent = `Listening for the voice sliding… ${Math.round(x * 100)}%`; } });
+    drawDrift(rep);
+    if (rep.fixed && rep.maxDrift >= 8) { S.fixed = rep.buffer; $('#abTreated').disabled = false; $('#driftStatus').textContent = `Found about ${rep.maxDrift.toFixed(0)}% voice drift and pulled it back to ${rep.residual.toFixed(0)}%.`; }
+    else $('#driftStatus').textContent = rep.reason || 'No voice drift found. Nothing to fix.';
+  } catch (err) { console.error(err); $('#driftStatus').textContent = 'Could not check for drift. Skipped.'; }
+}
 async function runDesuno() {
   if (!S.original || S.busy) return;
   setBusy(true); $('#desunoStatus').textContent = 'Smoothing the glassy bits…'; toast('Cleaning your track automatically…');
   const wasPlaying = player.playing; player.pause(); syncPlaying();
   try {
     await new Promise(r => setTimeout(r, 40));
+    await autoDrift();
     S.treated = await processDesuno(base(), ['', 'light', 'medium', 'strong'][strength.value]);
     body.dataset.treated = 'true'; $('#desunoStatus').textContent = 'Done. Use the ORIGINAL / TREATED switch at the bottom to hear the difference.';
     setBusy(false); setStage('norm'); await runLevel(); if (wasPlaying) await player.play(); syncPlaying(); kick();
@@ -232,16 +263,66 @@ $('#dlNorm').addEventListener('click', async () => {
 });
 
 /* ---------- remix ---------- */
-function readParams() { const v = (id) => Number($(`#${id}`).value); return { speed: v('speed'), pitch: v('pitch'), reverb: v('reverb') / 100, low: v('bass'), mid: v('mid'), high: v('treble') }; }
-function showOuts() { CONTROLS.forEach(([id, out, f]) => { const el = $(`#${id}`); $(`#${out}`).textContent = f(el.value); fill(el); }); updateTime(); }
-function setPreset(name, keep = false) {
-  S.preset = name; const inf = INFO[name], box = $('#presetInfo'); if (inf && box) { box.style.setProperty('--info', inf[0]); box.innerHTML = `<b>${NAMES[name] || name[0].toUpperCase() + name.slice(1)}</b> ${inf[1]}`; } $$('[data-preset]').forEach(b => b.classList.toggle('is-active', b.dataset.preset === name));
-  const p = !keep && PRESETS[name]; if (p) CONTROLS.forEach(([id]) => { $(`#${id}`).value = p[id]; });
-  showOuts(); player.set(readParams()); kick();
+const $opt = (id) => document.getElementById(id);
+const val = (id, d = 0) => ($opt(id) ? Number($opt(id).value) : d);
+function readParams() {
+  const sw = $opt('preserve');
+  return { speed: val('speed', 1), pitch: val('pitch'), preserve: sw ? sw.getAttribute('aria-checked') === 'true' : false, reverb: val('reverb') / 100, room: $opt('room')?.value || 'default', low: val('bass'), mid: val('mid'), high: val('treble'), rotation: val('rotation') / 100, rotDepth: val('rotDepth', 75) / 100, width: val('width', 100) / 100, haas: val('haas'), chorus: val('chorus') / 100, wobble: val('wobble') / 100, crackle: val('crackle') / 100, hiss: val('hiss') / 100, crush: val('crush') / 100, volume: val('volume', 100) / 100 };
 }
+function showOuts() { SLIDERS.forEach(([id, out, f]) => { const el = $opt(id); if (!el) return; if ($opt(out)) $opt(out).textContent = f(el.value); fill(el); }); if ($opt('volume')) fill($opt('volume')); updateTime(); }
+function setUI(values) {
+  const v = { ...UI0, ...values };
+  SLIDERS.forEach(([id]) => { if ($opt(id)) $opt(id).value = v[id]; });
+  if ($opt('room')) $opt('room').value = v.room;
+  const sw = $opt('preserve'); if (sw) sw.setAttribute('aria-checked', String(!!v.preserve));
+  if ($opt('eqPreset')) $opt('eqPreset').value = eqName(v);
+}
+function eqName(v) { for (const [k, e] of Object.entries(EQ_PRESETS)) if (e[0] === v.bass && e[1] === v.mid && e[2] === v.treble) return k; return 'custom'; }
+let stretchTimer = 0, stretchToken = 0;
+function syncStretch() {
+  clearTimeout(stretchTimer);
+  const p = readParams();
+  if (!S.original || !p.preserve) { stretchToken++; player.useStretched(null); return; }
+  stretchTimer = setTimeout(async () => {
+    const token = ++stretchToken; toast('Keeping the key… one moment.', 2500);
+    try { const sb = await stretch(active(), p.speed, p.pitch); if (token === stretchToken) player.useStretched(sb, p.speed); } catch (err) { console.error(err); toast('Could not keep the key here. Using normal speed change.'); }
+  }, 450);
+}
+function onParams() { showOuts(); player.set(readParams()); syncStretch(); kick(); }
+function showPreset(name) {
+  S.preset = name; const inf = INFO[name], box = $('#presetInfo');
+  if (inf && box) { box.style.setProperty('--info', inf[0]); box.innerHTML = `<b>${NAMES[name] || name[0].toUpperCase() + name.slice(1)}</b> ${inf[1]}`; }
+  $$('[data-preset]').forEach(b => b.classList.toggle('is-active', b.dataset.preset === name));
+}
+function setPreset(name) { showPreset(name); if (PRESETS[name]) setUI(PRESETS[name]); onParams(); }
 function enterRemix() { setStage('remix'); setPreset(S.preset === 'custom' ? 'custom' : S.preset); }
-$$('[data-preset]').forEach(b => b.addEventListener('click', () => setPreset(b.dataset.preset)));
-CONTROLS.forEach(([id]) => $(`#${id}`).addEventListener('input', () => { if (S.preset !== 'custom') setPreset('custom', true); showOuts(); player.set(readParams()); kick(); }));
+const markCustom = () => { if (S.preset !== 'custom') showPreset('custom'); };
+$$('[data-preset]').forEach(b => { if (b.dataset.preset !== 'custom') b.addEventListener('click', () => setPreset(b.dataset.preset)); else b.addEventListener('click', markCustom); });
+SLIDERS.forEach(([id]) => $opt(id)?.addEventListener('input', () => { if (id === 'bass' || id === 'mid' || id === 'treble') { if ($opt('eqPreset')) $opt('eqPreset').value = 'custom'; } markCustom(); onParams(); }));
+$opt('room')?.addEventListener('change', () => { markCustom(); onParams(); });
+$opt('preserve')?.addEventListener('click', (e) => { const sw = e.currentTarget; sw.setAttribute('aria-checked', String(sw.getAttribute('aria-checked') !== 'true')); markCustom(); onParams(); });
+$opt('eqPreset')?.addEventListener('change', (e) => { const eq = EQ_PRESETS[e.target.value]; if (eq) { $opt('bass').value = eq[0]; $opt('mid').value = eq[1]; $opt('treble').value = eq[2]; } markCustom(); onParams(); });
+$opt('volume')?.addEventListener('input', () => { fill($opt('volume')); player.set({ volume: val('volume', 100) / 100 }); });
+
+/* my presets (saved in this browser only) */
+const MINE_KEY = 'deslop.presets';
+const loadMine = () => { try { return JSON.parse(localStorage.getItem(MINE_KEY) || '[]'); } catch { return []; } };
+function renderMine() {
+  const list = $opt('myPresets'); if (!list) return; const mine = loadMine(); list.textContent = '';
+  if ($opt('myEmpty')) $opt('myEmpty').hidden = mine.length > 0;
+  mine.forEach((m, i) => {
+    const li = document.createElement('li'), use = document.createElement('button'), del = document.createElement('button');
+    use.type = del.type = 'button'; use.className = 'mine'; use.textContent = m.name; del.className = 'del'; del.textContent = '×'; del.setAttribute('aria-label', `Delete ${m.name}`);
+    use.addEventListener('click', () => { setUI(m.v); showPreset('custom'); onParams(); toast(`Loaded “${m.name}”.`); });
+    del.addEventListener('click', () => { const all = loadMine(); all.splice(i, 1); localStorage.setItem(MINE_KEY, JSON.stringify(all)); renderMine(); });
+    li.append(use, del); list.append(li);
+  });
+}
+$opt('savePreset')?.addEventListener('click', () => {
+  const v = { ...UI0 }; SLIDERS.forEach(([id]) => { if ($opt(id)) v[id] = Number($opt(id).value); }); v.room = $opt('room')?.value || 'default'; v.preserve = readParams().preserve;
+  const all = loadMine(), name = ($opt('presetName')?.value || '').trim().slice(0, 28) || `My preset ${all.length + 1}`;
+  all.push({ name, v }); localStorage.setItem(MINE_KEY, JSON.stringify(all.slice(-24))); if ($opt('presetName')) $opt('presetName').value = ''; renderMine(); toast(`Saved “${name}”.`);
+});
 function applyTrim() {
   if (!S.original) return; const d = S.original.duration;
   let a = Math.max(0, Math.min(Number($('#trimStart').value) || 0, d - 0.2)), b = Math.min(d, Math.max(Number($('#trimEnd').value) || d, a + 0.2));
@@ -255,8 +336,7 @@ $('#exportBtn').addEventListener('click', async () => {
   setBusy(true); $('#exportStatus').textContent = 'Rendering your mix…'; toast('Packing your file…');
   try {
     await new Promise(r => setTimeout(r, 40));
-    const p = readParams();
-    const mixed = await renderMix(active(), { speed: p.speed, pitch: p.pitch, reverb: p.reverb, low: p.low, mid: p.mid, high: p.high, start: player.start, end: player.end });
+    const mixed = await renderMix(active(), { ...readParams(), start: player.start, end: player.end });
     const blob = await encodeWav24(mixed), url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = `${S.file.name.replace(/\.[^.]+$/, '')}-${S.preset}.wav`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
     $('#exportStatus').textContent = `Saved ${(blob.size / 1048576).toFixed(1)} MB 24-bit WAV.`; toast('Saved. Enjoy!');
@@ -269,8 +349,7 @@ $$('input[type=range]').forEach(el => { el.addEventListener('input', () => fill(
 $('#strengthValue').textContent = STRENGTH[strength.value];
 $('#abTreated').disabled = true; syncTarget(-14);
 body.dataset.hasFile = 'false'; body.dataset.treated = 'false'; body.dataset.playing = 'false'; body.dataset.busy = 'false';
-CONTROLS.forEach(([id]) => { $(`#${id}`).value = PRESETS.nightcore[id]; }); showOuts();
-$$('[data-preset]').forEach(b => b.classList.toggle('is-active', b.dataset.preset === 'nightcore'));
+setUI(PRESETS.nightcore); showPreset('nightcore'); showOuts(); renderMine();
 $('#exportBtn').disabled = true; $('#desunoBtn').disabled = true; $('#skipDesuno').disabled = true; $('#skipNorm').disabled = true; $('#toEdit').disabled = true; $('#dlNorm').disabled = true; $$('[data-lufs]').forEach(x => { x.disabled = true; });
 setStage('load', false);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) kick(); });

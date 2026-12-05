@@ -1,4 +1,4 @@
-// De-essing, effects and export rendering. Everything runs in the browser.
+// Desuno (de-esser), waveform peaks, loudness normalizer and WAV encoders. Everything runs in the browser.
 function option(name, fallback) { const n = Number(name); return Number.isFinite(n) ? n : fallback; }
 function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
 
@@ -25,34 +25,6 @@ export async function processDesuno(buffer, strength = 'strong') {
   return dry;
 }
 
-export async function renderMix(buffer, settings = {}) {
-  const speed = clamp(option(settings.speed, 1.2), 0.5, 2);
-  const pitch = clamp(option(settings.pitch, 0), -12, 12);
-  const playback = speed * Math.pow(2, pitch / 12);
-  const wet = clamp(option(settings.reverb, 0.3), 0, 1);
-  const tail = wet > 0 ? 1.8 : 0;
-  const rate = buffer.sampleRate;
-  const start = clamp(option(settings.start, 0), 0, buffer.duration);
-  const end = clamp(option(settings.end, buffer.duration), 0, buffer.duration);
-  if (end <= start) throw new Error('The end must be after the start.');
-  const length = Math.ceil(((end - start) / playback + tail) * rate);
-  if (length > rate * 60 * 45) throw new Error('Çıktı çok uzun; daha kısa bir parça kullan.');
-  const audio = new OfflineAudioContext(Math.max(2, buffer.numberOfChannels), length, rate);
-  const src = audio.createBufferSource(); src.buffer = buffer; src.playbackRate.value = playback;
-  let node = src;
-  for (const [type, freq, gain] of [['lowshelf', 140, settings.low], ['peaking', 1100, settings.mid], ['highshelf', 6000, settings.high]]) {
-    const filter = audio.createBiquadFilter(); filter.type = type; filter.frequency.value = Math.min(freq, rate * 0.45); filter.gain.value = clamp(option(gain, 0), -12, 12); node.connect(filter); node = filter;
-  }
-  const dry = audio.createGain(); dry.gain.value = 1 - wet * 0.35; node.connect(dry); dry.connect(audio.destination);
-  if (wet > 0) {
-    const convolver = audio.createConvolver(); const impulse = audio.createBuffer(2, Math.ceil(rate * tail), rate);
-    let seed = 93751;
-    for (let c = 0; c < 2; c++) { const channel = impulse.getChannelData(c); for (let i = 0; i < channel.length; i++) { seed = (1664525 * seed + 1013904223) >>> 0; channel[i] = (seed / 2147483648 - 1) * Math.pow(1 - i / channel.length, 2.5); } }
-    convolver.buffer = impulse; const gain = audio.createGain(); gain.gain.value = wet * 0.5; node.connect(convolver); convolver.connect(gain); gain.connect(audio.destination);
-  }
-  src.start(0, start, end - start); return audio.startRendering();
-}
-
 export function encodeWav(buffer) {
   const channels = Math.min(2, buffer.numberOfChannels), frames = buffer.length;
   const bytes = new ArrayBuffer(44 + frames * channels * 2), view = new DataView(bytes);
@@ -70,46 +42,6 @@ export function peaks(buffer, n) {
   for (let i = 0; i < n; i++) { let m = 0; for (let j = i * size, e = Math.min(ch.length, j + size); j < e; j += step) { const v = Math.abs(ch[j]); if (v > m) m = v; } out[i] = m; if (m > max) max = m; }
   for (let i = 0; i < n; i++) out[i] = Math.pow(out[i] / max, 0.75);
   return out;
-}
-
-// Live player: same chain as renderMix so what you hear is what you export.
-export class Player {
-  constructor() { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.buffer = null; this.pos = 0; this.start = 0; this.end = 0; this.playing = false; this.p = { speed: 1, pitch: 0, reverb: 0, low: 0, mid: 0, high: 0 }; this.last = 0; this.src = null; this.impulse = null; this.onend = () => {}; }
-  get rate() { return clamp(this.p.speed, 0.5, 2) * Math.pow(2, clamp(this.p.pitch, -12, 12) / 12); }
-  setBuffer(buffer) { this.buffer = buffer; this.impulse = null; if (!this.end || this.end > buffer.duration) this.end = buffer.duration; if (this.playing) { this.tick(); this.#stop(); this.#play(); } }
-  setRange(start, end) { this.start = start; this.end = Math.max(start + 0.1, end); if (this.pos < start || this.pos > this.end) this.pos = start; if (this.playing) { this.tick(); this.#stop(); this.#play(); } }
-  #impulse() {
-    if (this.impulse) return this.impulse;
-    const rate = this.buffer.sampleRate, imp = this.ctx.createBuffer(2, Math.ceil(rate * 1.8), rate); let seed = 93751;
-    for (let c = 0; c < 2; c++) { const d = imp.getChannelData(c); for (let i = 0; i < d.length; i++) { seed = (1664525 * seed + 1013904223) >>> 0; d[i] = (seed / 2147483648 - 1) * Math.pow(1 - i / d.length, 2.5); } }
-    return (this.impulse = imp);
-  }
-  #play() {
-    const c = this.ctx, src = c.createBufferSource(); src.buffer = this.buffer;
-    let node = src; this.f = [];
-    for (const [type, freq] of [['lowshelf', 140], ['peaking', 1100], ['highshelf', 6000]]) { const f = c.createBiquadFilter(); f.type = type; f.frequency.value = Math.min(freq, this.buffer.sampleRate * 0.45); node.connect(f); node = f; this.f.push(f); }
-    this.an = c.createAnalyser(); this.an.fftSize = 512; this.an.connect(c.destination); this.buf8 = this.buf8 || new Uint8Array(512);
-    this.dry = c.createGain(); node.connect(this.dry); this.dry.connect(this.an);
-    this.conv = c.createConvolver(); this.conv.buffer = this.#impulse(); this.wet = c.createGain(); node.connect(this.conv); this.conv.connect(this.wet); this.wet.connect(this.an);
-    this.src = src; this.apply(true);
-    src.onended = () => { if (this.src === src && this.playing) { this.pos = this.start; this.playing = false; this.src = null; this.onend(); } };
-    if (this.pos >= this.end - 0.05 || this.pos < this.start) this.pos = this.start;
-    src.start(0, this.pos, this.end - this.pos); this.last = c.currentTime;
-  }
-  #stop() { const s = this.src; this.src = null; if (s) { s.onended = null; try { s.stop(); } catch {} s.disconnect(); } }
-  apply(now = false) {
-    if (!this.src) return;
-    const t = this.ctx.currentTime, k = now ? 0 : 0.03, p = this.p, wet = clamp(p.reverb, 0, 1);
-    this.src.playbackRate.setTargetAtTime(this.rate, t, k + 0.001);
-    [p.low, p.mid, p.high].forEach((g, i) => this.f[i].gain.setTargetAtTime(clamp(g, -12, 12), t, k + 0.001));
-    this.dry.gain.setTargetAtTime(1 - wet * 0.35, t, k + 0.001); this.wet.gain.setTargetAtTime(wet * 0.5, t, k + 0.001);
-  }
-  set(params) { Object.assign(this.p, params); this.apply(); }
-  level() { if (!this.playing || !this.an) return 0; this.an.getByteTimeDomainData(this.buf8); let s = 0; for (let i = 0; i < this.buf8.length; i++) { const v = (this.buf8[i] - 128) / 128; s += v * v; } return Math.min(1, Math.sqrt(s / this.buf8.length) * 3.2); }
-  tick() { if (!this.playing) return this.pos; const now = this.ctx.currentTime; this.pos = Math.min(this.end, this.pos + (now - this.last) * this.rate); this.last = now; return this.pos; }
-  async play() { if (!this.buffer) return; await this.ctx.resume(); this.playing = true; this.#play(); }
-  pause() { this.tick(); this.playing = false; this.#stop(); }
-  seek(t) { this.pos = clamp(t, this.start, this.end); if (this.playing) { this.#stop(); this.#play(); } }
 }
 
 /* ===== Loudness: BS.1770-style integrated LUFS, true-peak limiter, 24-bit WAV ===== */

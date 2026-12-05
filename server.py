@@ -129,7 +129,7 @@ def index():
 
 @app.get('/<path:name>')
 def assets(name):
-    if name not in {'app.js', 'audio.js', 'drift.js', 'styles.css'}:
+    if name not in {'app.js', 'audio.js', 'drift.js', 'fx.js', 'styles.css', 'vendor/soundtouch-offline.js', 'vendor/soundtouch-processor.js'}:
         abort(404)
     return send_from_directory(ROOT, name)
 
