@@ -6,3 +6,4 @@ instance/
 *.wav
 *.mp3
 .DS_Store
+dist/

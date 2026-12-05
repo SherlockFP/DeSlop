@@ -1,0 +1,6 @@
+SoundTouchJS is copyright Steve 'Cutter' Blades and contributors, distributed under the Mozilla Public License 2.0 (MPL-2.0).
+
+Files soundtouch-offline.js and soundtouch-processor.js are bundled from @soundtouchjs/audio-worklet 2.1.1 and its dependencies @soundtouchjs/core, @soundtouchjs/worklet-base, and @soundtouchjs/interpolation-strategy-lanczos, all version 2.1.1. They were bundled without intentional source modifications using esbuild 0.25.0.
+
+Corresponding source: https://github.com/cutterbl/SoundTouchJS
+License text: https://www.mozilla.org/en-US/MPL/2.0/

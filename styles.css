@@ -191,3 +191,22 @@ body{background:linear-gradient(180deg,#0d0c0a 0%,#13100c 55%,#0d0c0a 100%) fixe
 .badge text{fill:var(--amber)}
 .trial-pill{border-color:rgba(201,255,59,.4)}
 .panel-sub{margin-left:6px;font:10px var(--mono);letter-spacing:.1em;color:var(--mute);text-transform:uppercase}.panel.open .panel-sub{display:none}@media(max-width:560px){.panel-sub{display:none}}
+
+.fx-select-row{display:flex;gap:12px;margin:18px 0}.fx-select-row label{flex:1;display:grid;gap:7px;color:var(--mute);font:11px var(--mono)}.fx-select-row select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--ink2);color:var(--paper)}.fx-toggle{display:flex;align-items:center;gap:9px;margin:10px 0 18px;font-size:12px;color:var(--paper)}.fx-toggle input{accent-color:var(--slop)}.fx-advanced{margin:22px 0;border:1px solid var(--line);border-radius:10px;padding:14px}.fx-advanced summary{cursor:pointer;list-style:none;font-weight:650}.fx-advanced summary span{display:block;color:var(--mute);font:10px var(--mono);margin-top:5px}.fx-extra-row{display:block;margin:16px 0}.fx-extra-title{display:flex;justify-content:space-between;margin-bottom:8px;font-size:12px}.fx-extra-title output{color:var(--amber);font-family:var(--mono)}.fx-extra-row input{width:100%}@media(max-width:500px){.fx-select-row{flex-direction:column}}
+
+/* ===== v3.1 fixes ===== */
+html,body{overflow-x:clip}main{overflow-x:clip}
+.studio-title,.how-title{text-wrap:balance;font-size:clamp(34px,5.2vw,84px)}
+.how-card:before{content:none!important}
+.how-card{min-height:260px}
+.how-card:hover{box-shadow:0 24px 60px -30px rgba(0,0,0,.7)}
+@media(max-width:560px){
+  .machine{font-size:11.4vw}.line.human{font-size:17vw}
+  .hero{padding-top:20px}.hero-row{grid-template-columns:1fr;gap:22px}.badge{display:none}
+  .cta-text b{font-size:20px}.hero-copy{font-size:15px}
+  .wave-hint{display:none}.studio{padding-top:70px}.how{padding-top:70px}
+  .foot-word{font-size:30vw}.ticker-track{font-size:18px}
+  .listen-column{grid-row:auto}
+}
+
+.fx-saved{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:7px}.fx-saved input,.fx-saved select,.fx-saved button{min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--ink2);color:var(--paper)}.fx-saved button{cursor:pointer}.fx-saved-note{margin:8px 0 18px;font:10px var(--mono);color:var(--mute)}@media(max-width:500px){.fx-saved{grid-template-columns:minmax(0,1fr) auto}.fx-saved select{grid-row:2}.fx-saved button:last-child{grid-row:2}}

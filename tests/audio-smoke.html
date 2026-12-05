@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>Audio smoke test</title><pre id="result">Running…</pre>
+<script type="module">
+import { renderMix, encodeWav } from '../audio-engine.js';
+const result = document.querySelector('#result');
+try {
+  const rate=48000, ctx=new OfflineAudioContext(2,rate*2,rate), buffer=ctx.createBuffer(2,rate*2,rate);
+  for(let c=0;c<2;c++){const a=buffer.getChannelData(c);for(let i=0;i<a.length;i++)a[i]=.25*Math.sin(2*Math.PI*440*i/rate);}
+  const config={speed:1.2,pitch:0,reverb:0,start:0,end:2};
+  const normal=await renderMix(buffer,config), preserved=await renderMix(buffer,{...config,preservePitch:true});
+  const frequency=b=>{const a=b.getChannelData(0);let n=0;for(let i=12000;i<36000;i++)if(a[i]<0&&a[i+1]>=0)n++;return n*2;};
+  if(Math.abs(frequency(normal)-528)>4||Math.abs(frequency(preserved)-440)>4)throw Error('Pitch preservation failed');
+  const stereo=await renderMix(buffer,{...config,rotation:.2,depth:.9}),left=stereo.getChannelData(0),right=stereo.getChannelData(1);let different=0;
+  for(let i=0;i<stereo.length;i++)if(Math.abs(left[i]-right[i])>.001)different++;
+  if(different<1000)throw Error('8D did not change stereo channels');
+  const blob=encodeWav(stereo), view=new DataView(await blob.arrayBuffer());
+  if(view.getUint16(22,true)!==2||blob.size<1000)throw Error('WAV export failed');
+  result.textContent='PASS: varispeed, preserve pitch, 8D stereo and WAV export';
+} catch(e) {result.textContent='FAIL: '+(e.stack||e);}
+</script>

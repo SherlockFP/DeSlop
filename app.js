@@ -116,7 +116,48 @@ strengthInput.addEventListener('input', () => {
   $('#strengthValue').textContent = ['', 'Light', 'Medium', 'Strong'][value]; sliderFill(strengthInput);
 });
 const getStrength = () => ['light', 'medium', 'strong'][Number(strengthInput.value) - 1];
-const getSettings = () => ({ speed: Number($('#speed').value), pitch: Number($('#pitch').value), reverb: Number($('#reverb').value) / 100, low: Number($('#bass').value), mid: Number($('#mid').value), high: Number($('#treble').value), start:Number($('#trimStart').value), end:Number($('#trimEnd').value) });
+const extraControls = [
+  ['rotation','8D rotation',0,1,.01,0,' Hz'],['depth','8D depth',0,100,1,75,'%'],
+  ['width','Stereo width',0,200,1,100,'%'],['haas','Haas delay',0,30,.5,0,' ms'],
+  ['chorus','Chorus',0,100,1,0,'%'],['wobble','Wobble',0,100,1,0,'%'],
+  ['crackle','Crackle',0,100,1,0,'%'],['hiss','Hiss',0,100,1,0,'%'],['bitcrush','Bitcrush',0,100,1,0,'%']
+];
+for (const [id,label,min,max,step,value,unit] of extraControls) {
+  const row = document.createElement('label'); row.className='fx-extra-row';
+  const top = document.createElement('span'); top.className='fx-extra-title';
+  const name = document.createElement('span'); name.textContent=label;
+  const output = document.createElement('output'); output.textContent=`${value}${unit}`;
+  top.append(name,output); const input = document.createElement('input');
+  Object.assign(input,{type:'range',id,min,max,step,value}); input.setAttribute('aria-label',label);
+  input.addEventListener('input',()=>{output.textContent=`${input.value}${unit}`;sliderFill(input);$('#soundPreset').value='custom';});
+  row.append(top,input); $('#fxExtra').append(row);
+}
+const getSettings = () => ({ speed: Number($('#speed').value), pitch: Number($('#pitch').value), preservePitch: $('#preservePitch').checked, reverb: Number($('#reverb').value) / 100, room:$('#room').value, low: Number($('#bass').value), mid: Number($('#mid').value), high: Number($('#treble').value), start:Number($('#trimStart').value), end:Number($('#trimEnd').value), rotation:Number($('#rotation').value), depth:Number($('#depth').value)/100, width:Number($('#width').value)/100, haas:Number($('#haas').value), chorus:Number($('#chorus').value)/100, wobble:Number($('#wobble').value)/100, crackle:Number($('#crackle').value)/100, hiss:Number($('#hiss').value)/100, bitcrush:Number($('#bitcrush').value)/100 });
+const eqPresets = {Default:[0,0,0],'Bass Boost':[8,-2,2],'Bass Cut':[-10,0,2],Bright:[-1,0,9],Dark:[2,-2,-8],'Vocal Clarity':[-3,5,4],'Podcast Warm':[4,-2,-1],Loudness:[6,-3,6],'Night Mode':[-6,-2,-6],Rock:[4,2,4],Metal:[5,3,6],EDM:[8,-3,5],House:[6,-2,6],'Hip Hop':[9,-3,3],Pop:[3,1,4],Acoustic:[1,3,4],Jazz:[2,3,3],Classical:[0,2,5],LoFi:[2,-3,-5],Reggae:[8,-2,1]};
+function setControl(id, value) {const el=$(`#${id}`); if(el.type==='checkbox') el.checked=value; else {el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));}}
+$('#eqPreset').addEventListener('change',()=>{const values=eqPresets[$('#eqPreset').value];if(values) ['bass','mid','treble'].forEach((id,i)=>setControl(id,values[i]));});
+const presets = {
+  original:{speed:1,pitch:0,reverb:0,bass:0,mid:0,treble:0},
+  nightcore:{speed:1.2,pitch:0,reverb:30,bass:0,mid:0,treble:1},
+  slowed:{speed:.8,pitch:0,reverb:40,bass:-1,mid:0,treble:2},
+  lofi:{speed:.9,pitch:-1,reverb:36,bass:-3,mid:5,treble:4,room:'Drum Room'},
+  '8d':{speed:1,pitch:0,reverb:30,bass:0,mid:0,treble:1,rotation:.12,depth:90,width:140},
+  dreamscape:{speed:.78,pitch:0,reverb:50,bass:-1,mid:0,treble:2,chorus:35,width:160,haas:10},
+  vinyl:{speed:.92,pitch:0,reverb:25,bass:2,mid:-3,treble:-5,crackle:55,hiss:30,wobble:35},
+  arcade:{speed:1.1,pitch:0,reverb:15,bass:5,mid:-2,treble:4,bitcrush:50,wobble:15,hiss:10,width:120}
+};
+$('#soundPreset').addEventListener('change',e=>{const key=e.target.value,p=presets[key];if(!p)return;
+  const base={speed:1,pitch:0,reverb:0,bass:0,mid:0,treble:0,rotation:0,depth:75,width:100,haas:0,chorus:0,wobble:0,crackle:0,hiss:0,bitcrush:0,room:'Custom',preservePitch:false};
+  for(const [id,value] of Object.entries({...base,...p}))setControl(id,value);
+  $('#eqPreset').value='Custom'; e.target.value=key;
+});
+const savedIds=['speed','pitch','reverb','bass','mid','treble','rotation','depth','width','haas','chorus','wobble','crackle','hiss','bitcrush','room','preservePitch'];
+function savedPresets(){try {const data=JSON.parse(localStorage.getItem('deslop-sound-presets')||'[]');return Array.isArray(data)?data.filter(x=>x&&typeof x.name==='string'&&x.values&&typeof x.values==='object').slice(0,20):[];} catch{return [];}}
+function refreshPresets(selected=''){const menu=$('#myPreset');menu.replaceChildren(new Option('My presets',''));for(const item of savedPresets())menu.add(new Option(item.name,item.name));menu.value=selected;}
+$('#savePreset').addEventListener('click',()=>{const name=$('#presetName').value.trim().slice(0,40);if(!name){$('#savedPresetStatus').textContent='Enter a preset name.';return;}try{const values={};for(const id of savedIds){const el=$(`#${id}`);values[id]=el.type==='checkbox'?el.checked:el.value;}const list=savedPresets().filter(item=>item.name!==name);if(list.length>=20){$('#savedPresetStatus').textContent='You can save up to 20 presets.';return;}list.push({name,values});localStorage.setItem('deslop-sound-presets',JSON.stringify(list));refreshPresets(name);$('#savedPresetStatus').textContent='Preset saved in this browser.';}catch{$('#savedPresetStatus').textContent='Could not save this preset.';}});
+$('#myPreset').addEventListener('change',e=>{const item=savedPresets().find(p=>p.name===e.target.value);if(!item)return;for(const id of savedIds)if(Object.hasOwn(item.values,id))setControl(id,item.values[id]);$('#soundPreset').value='custom';$('#presetName').value=item.name;$('#savedPresetStatus').textContent='Preset loaded.';});
+$('#deletePreset').addEventListener('click',()=>{const name=$('#myPreset').value;if(!name)return;try{localStorage.setItem('deslop-sound-presets',JSON.stringify(savedPresets().filter(item=>item.name!==name)));refreshPresets();$('#savedPresetStatus').textContent='Preset deleted.';}catch{$('#savedPresetStatus').textContent='Could not delete this preset.';}});
+refreshPresets();
 
 processButton.addEventListener('click', async () => {
   if (!state.decoded || state.busy) return;

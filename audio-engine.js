@@ -1,4 +1,5 @@
 // De-essing, effects and export rendering. Everything runs in the browser.
+import { processOffline } from './vendor/soundtouch-offline.js';
 function option(name, fallback) { const n = Number(name); return Number.isFinite(n) ? n : fallback; }
 function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
 
@@ -28,29 +29,68 @@ export async function processDesuno(buffer, strength = 'strong') {
 export async function renderMix(buffer, settings = {}) {
   const speed = clamp(option(settings.speed, 1.2), 0.5, 2);
   const pitch = clamp(option(settings.pitch, 0), -12, 12);
-  const playback = speed * Math.pow(2, pitch / 12);
   const wet = clamp(option(settings.reverb, 0.3), 0, 1);
-  const tail = wet > 0 ? 1.8 : 0;
+  const rooms = {Default:[1.5,.01], 'Drum Room':[1,0], Bathroom:[1.2,.002], Stairwell:[1.8,.008], 'Parking Garage':[2.2,.046], 'Concert Hall':[2.5,.05], Cathedral:[3.2,.07], 'School Assembly':[3,.005]};
+  const [decay, preDelay] = rooms[settings.room] || [1.8,.015];
+  const tail = wet > 0 ? decay + preDelay : 0;
   const rate = buffer.sampleRate;
   const start = clamp(option(settings.start, 0), 0, buffer.duration);
   const end = clamp(option(settings.end, buffer.duration), 0, buffer.duration);
   if (end <= start) throw new Error('The end must be after the start.');
-  const length = Math.ceil(((end - start) / playback + tail) * rate);
-  if (length > rate * 60 * 45) throw new Error('Çıktı çok uzun; daha kısa bir parça kullan.');
-  const audio = new OfflineAudioContext(Math.max(2, buffer.numberOfChannels), length, rate);
-  const src = audio.createBufferSource(); src.buffer = buffer; src.playbackRate.value = playback;
+  const inputLength = Math.max(1, Math.floor((end - start) * rate));
+  const cropContext = new OfflineAudioContext(Math.min(2, buffer.numberOfChannels), inputLength, rate);
+  const cropped = cropContext.createBuffer(Math.min(2, buffer.numberOfChannels), inputLength, rate);
+  for (let c = 0; c < cropped.numberOfChannels; c++) cropped.copyToChannel(buffer.getChannelData(c).subarray(Math.floor(start * rate), Math.floor(start * rate) + inputLength), c);
+  let processed = cropped;
+  // SoundTouch shifts pitch independently; normal varispeed also raises pitch with speed.
+  if (settings.preservePitch || pitch !== 0) {
+    processed = await processOffline({input: cropped, processorUrl: new URL('./vendor/soundtouch-processor.js', import.meta.url), playbackRate: speed, pitchSemitones: pitch + (settings.preservePitch ? 0 : 12 * Math.log2(speed))});
+  }
+  const playback = processed === cropped ? speed : 1;
+  const length = Math.ceil((processed.duration / playback + tail) * rate);
+  if (length > rate * 60 * 45) throw new Error('The track is too long to render.');
+  const audio = new OfflineAudioContext(2, length, rate);
+  const src = audio.createBufferSource(); src.buffer = processed; src.playbackRate.value = playback;
   let node = src;
   for (const [type, freq, gain] of [['lowshelf', 140, settings.low], ['peaking', 1100, settings.mid], ['highshelf', 6000, settings.high]]) {
     const filter = audio.createBiquadFilter(); filter.type = type; filter.frequency.value = Math.min(freq, rate * 0.45); filter.gain.value = clamp(option(gain, 0), -12, 12); node.connect(filter); node = filter;
   }
   const dry = audio.createGain(); dry.gain.value = 1 - wet * 0.35; node.connect(dry); dry.connect(audio.destination);
   if (wet > 0) {
-    const convolver = audio.createConvolver(); const impulse = audio.createBuffer(2, Math.ceil(rate * tail), rate);
+    const convolver = audio.createConvolver(); const impulse = audio.createBuffer(2, Math.ceil(rate * decay), rate);
     let seed = 93751;
     for (let c = 0; c < 2; c++) { const channel = impulse.getChannelData(c); for (let i = 0; i < channel.length; i++) { seed = (1664525 * seed + 1013904223) >>> 0; channel[i] = (seed / 2147483648 - 1) * Math.pow(1 - i / channel.length, 2.5); } }
-    convolver.buffer = impulse; const gain = audio.createGain(); gain.gain.value = wet * 0.5; node.connect(convolver); convolver.connect(gain); gain.connect(audio.destination);
+    convolver.buffer = impulse; const gain = audio.createGain(); gain.gain.value = wet * 0.5; const delay = audio.createDelay(.1); delay.delayTime.value = preDelay; node.connect(delay); delay.connect(convolver); convolver.connect(gain); gain.connect(audio.destination);
   }
-  src.start(0, start, end - start); return audio.startRendering();
+  src.start();
+  const result = await audio.startRendering();
+  applyTextureAndSpace(result, settings);
+  return result;
+}
+
+function applyTextureAndSpace(buffer, settings) {
+  const amount = key => clamp(option(settings[key], 0), 0, 1);
+  const rotation = clamp(option(settings.rotation, 0), 0, 1), depth = amount('depth');
+  const width = clamp(option(settings.width, 1), 0, 2), haas = clamp(option(settings.haas, 0), 0, 30) * buffer.sampleRate / 1000;
+  const chorus = amount('chorus'), wobble = amount('wobble'), crackle = amount('crackle'), hiss = amount('hiss'), crush = amount('bitcrush');
+  if (!rotation && width === 1 && !haas && !chorus && !wobble && !crackle && !hiss && !crush) return;
+  const rate = buffer.sampleRate, left = buffer.getChannelData(0), right = buffer.getChannelData(1);
+  const originalL = left.slice(), originalR = right.slice();
+  let seed = 68429, lastL = 0, lastR = 0;
+  const noise = () => {seed = (1664525 * seed + 1013904223) >>> 0; return seed / 2147483648 - 1;};
+  const sample = (a, pos) => {if (pos < 0 || pos >= a.length - 1) return 0; const i = Math.floor(pos), f = pos - i; return a[i] + (a[i+1]-a[i])*f;};
+  const step = Math.max(1, Math.round(1 + crush * 32)), levels = Math.pow(2, 16 - crush * 12);
+  for (let i = 0; i < left.length; i++) {
+    const t = i / rate, drift = wobble ? (1 + Math.sin(t * 2 * Math.PI * .72)) * wobble * rate * .002 : 0;
+    let l = sample(originalL, i - drift), r = sample(originalR, i - drift - haas);
+    if (chorus) {const mod=(.018 + .005 * Math.sin(t * 2 * Math.PI * .35)) * rate; l = l*(1-chorus*.4)+sample(originalL,i-mod)*chorus*.4; r = r*(1-chorus*.4)+sample(originalR,i-mod-rate*.003)*chorus*.4;}
+    let mid = (l+r)*.5, side = (l-r)*.5*width; l=mid+side; r=mid-side;
+    if (rotation) {const pan=Math.sin(t * 2 * Math.PI * rotation) * depth; l*=1-Math.max(0,pan); r*=1-Math.max(0,-pan);}
+    if (crush) {if (i % step === 0) {lastL=Math.round(l*levels)/levels;lastR=Math.round(r*levels)/levels;} l=lastL;r=lastR;}
+    if (hiss) {l+=noise()*hiss*.015;r+=noise()*hiss*.015;}
+    if (crackle && noise() > 1-crackle*.0015) {const click=noise()*crackle*.16;l+=click;r+=click;}
+    left[i]=l;right[i]=r;
+  }
 }
 
 export function encodeWav(buffer) {

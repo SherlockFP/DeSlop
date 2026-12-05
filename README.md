@@ -1,12 +1,12 @@
 # DeSlop Studio
 
-An audio workflow for reducing harshness and sibilance in AI-generated music, followed by browser-based speed, pitch, reverb, EQ and trimming. Export to WAV or MP3 at a chosen bitrate. Six interface languages: English, Turkish, Russian, German, French and Lithuanian.
+An audio workflow for reducing harshness and sibilance in AI-generated music, followed by browser-based speed, independent pitch, room reverb, EQ, 8D/stereo, texture and trimming. Export to WAV or MP3 at a chosen bitrate. Six interface languages: English, Turkish, Russian, German, French and Lithuanian.
 
-The treatment is an independently implemented FFmpeg de-esser and EQ chain inspired by the public descriptions of InstaSong Desunofier and Reverbify. It does not claim to reproduce either product's proprietary algorithm. It may affect instruments as well as vocals. Pitch and speed use varispeed and are linked.
+The treatment is an independently implemented browser de-esser and EQ chain inspired by the public descriptions of InstaSong Desunofier and Reverbify. It does not claim to reproduce either product's proprietary algorithm. It may affect instruments as well as vocals. Speed raises pitch by default, while the preserve-pitch option keeps the key stable; the pitch control adds an independent shift. SoundTouchJS is used for time stretching (see `vendor/NOTICE.txt`).
 
 ## Trial mode
 
-By default (`TRIAL_MODE=1`) there are no accounts or credits: anyone can treat and export, rate limited per IP. Set `TRIAL_MODE=0` to restore accounts and metering (the test suite does this). De-essing runs in the browser, so no FFmpeg is needed for treatment. FFmpeg is only used for MP3 export; without it the app saves a WAV instead.
+The UI currently processes audio in the browser without accounts or credit checks. Setting `TRIAL_MODE=0` enables the backend's account endpoints, but **does not gate browser-side treatment or enforce a free-trial limit**. FFmpeg is only used for MP3 export; without the backend the app saves a WAV instead.
 
 ## Local development
 
@@ -20,7 +20,7 @@ set DEV_SHOW_VERIFY_LINK=1
 .venv\Scripts\python server.py
 ```
 
-Open http://127.0.0.1:8766. A development-only verification link appears after registration. Use a throwaway account. Each verified account receives two treatment credits; a failed treatment refunds its reservation. WAV rendering is in the browser; treatment and MP3 conversion upload audio to the server and use temporary files that are cleaned up after each request. Files are limited to 63 MB and 15 minutes. MP3 export also sends the resulting WAV to the server.
+Open http://127.0.0.1:8766. Treatment, effects and WAV rendering run in the browser. MP3 export sends the rendered WAV to the backend and uses temporary files cleaned up after each request. Input files are limited to 63 MB; browser memory and backend limits also apply.
 
 Run `python -m unittest -v test_app` in the same environment to exercise signup, verification, processing, credit enforcement, refund, MP3 conversion and CSRF rejection.
 
@@ -30,4 +30,4 @@ This repository is a **prototype, not a production-ready payments service**. Str
 
 For an internet-facing deployment, set `APP_URL` to the exact HTTPS origin, a high-entropy `SECRET_KEY`, SMTP_HOST, SMTP_PORT, SMTP_FROM and (if needed) SMTP_USER and SMTP_PASSWORD. Use an actual SMTP provider for verification messages, durable persistent storage for `ANTISLOPY_DB`, a production WSGI server such as Waitress, TLS at a reverse proxy, real monitoring and backups. Never use development flags in production. Launch with `waitress-serve --listen=127.0.0.1:8766 server:app` behind HTTPS.
 
-Before accepting real money, independent security and payment review, Stripe test-mode end-to-end testing, anti-abuse controls, legal/privacy policies, password reset and production infrastructure are still required. Rate limiting is currently in-memory and per process; email verification and per-account credits cannot stop all repeat-account abuse. Browser scripts cannot be trusted to enforce quotas: the service checks and decrements credits on the server. An operator must implement reliable recovery for jobs interrupted by a server crash and comprehensive subscription lifecycle/refund handling before launch. The app is not deployed merely by pushing this repository.
+Before accepting real money, independent security and payment review, Stripe test-mode end-to-end testing, anti-abuse controls, legal/privacy policies, password reset and production infrastructure are still required. Rate limiting is currently in-memory and per process; email verification and per-account credits cannot stop all repeat-account abuse. Browser scripts cannot be trusted to enforce quotas: the backend endpoint checks credits, but the current client does not call it for treatment. An operator must implement reliable recovery for jobs interrupted by a server crash and comprehensive subscription lifecycle/refund handling before launch. The app is not deployed merely by pushing this repository.
