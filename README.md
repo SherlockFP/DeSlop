@@ -4,6 +4,18 @@ An audio workflow for reducing harshness and sibilance in AI-generated music, fo
 
 The treatment is an independently implemented browser de-esser and EQ chain inspired by the public descriptions of InstaSong Desunofier and Reverbify. It does not claim to reproduce either product's proprietary algorithm. It may affect instruments as well as vocals. Speed raises pitch by default, while the preserve-pitch option keeps the key stable; the pitch control adds an independent shift. SoundTouchJS is used for time stretching (see `vendor/NOTICE.txt`).
 
+## What it does
+
+A DJ-booth style audio tool that runs entirely in the browser (no account, nothing uploaded):
+
+1. **Load** a song, or drop Suno **stems** (vocal + instrumental) into *Vocal drift fix*. It finds timbre/formant drift in the vocal and pulls it back automatically.
+2. **Desuno** runs on its own: gentle de-esser and EQ to take the glassy AI sheen off. Compare Original vs Treated on the crossfader.
+3. **Level** normalizes loudness to a LUFS target (-14, -16, -23, -10 or any value from -30 to -6) with peaks held under -1.5 dBTP. 24-bit / 48 kHz WAV download.
+4. **Remix**: Nightcore, Slowed + reverb, Sped up, Lo-fi, Vaporwave and Slow down pads, plus live speed, pitch, reverb and 3-band EQ, loop trim.
+5. **Export** a 24-bit WAV.
+
+Static files only: `index.html`, `styles.css`, `app.js`, `audio.js`, `drift.js`. `node build.mjs` copies them to `dist/` for Cloudflare Pages.
+
 ## Trial mode
 
 The UI currently processes audio in the browser without accounts or credit checks. Setting `TRIAL_MODE=0` enables the backend's account endpoints, but **does not gate browser-side treatment or enforce a free-trial limit**. FFmpeg is only used for MP3 export; without the backend the app saves a WAV instead.

@@ -3,165 +3,317 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0a09">
-  <meta name="description" content="DeSlop Studio — shape and humanize your sound. Free trial, no account.">
+  <meta name="theme-color" content="#0d0e11">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src blob:">
+  <meta name="description" content="Load a track, polish it with Desuno, remix it live and bounce to WAV in your browser.">
   <title>DeSlop Studio — A more human sound</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2232%22 height=%2232%22 viewBox=%220 0 32 32%22 fill=%22none%22 stroke=%22%23f2dfc5%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E %3Ctitle%3EDeSlop Studio%3C/title%3E %3Crect x=%221%22 y=%221%22 width=%2230%22 height=%2230%22 rx=%227%22 fill=%22%2313110f%22 stroke=%22none%22/%3E %3Cpath d=%22M20.2 8.35a9.9 9.9 0 1 0-7.95 17.7m11.81-14.79a9.88 9.88 0 0 1-5.03 14.14M18.3 12.1a5.7 5.7 0 0 0-4.67 10.36m8.14-7.54a5.6 5.6 0 0 1-1.16 5.1%22/%3E %3Cpath d=%22M22.85 5.45 10.15 26.55m15.53-21.1h1.08%22 stroke=%22%23e8a85e%22/%3E %3C/svg%3E">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
-  <script type="module" src="./ui.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=7">
+  <script type="module" src="./app.js?v=7"></script>
 </head>
-<body data-stage="drop">
-  <!-- icon sprite -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 13.5v4.25A2.25 2.25 0 0 0 6.25 20h11.5A2.25 2.25 0 0 0 20 17.75V13.5M12 15V4.5m-4.1 4.1L12 4.5l4.1 4.1"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-download" viewBox="0 0 24 24"><path d="M4 14v3.75A2.25 2.25 0 0 0 6.25 20h11.5A2.25 2.25 0 0 0 20 17.75V14M12 4.5v10.25m-4.1-4.1 4.1 4.1 4.1-4.1"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-ear" viewBox="0 0 24 24"><path d="M5.2 11.1V10a6.05 6.05 0 0 1 12.1 0c0 3.4-2.27 4.36-3.85 5.81-1.36 1.25-1.1 4.19-3.8 4.19a2.86 2.86 0 0 1-2.93-2.75m1.73-6.9a2.91 2.91 0 1 1 5.83 0c0 1.6-.99 2.24-2.25 2.8-1.01.45-1.44 1.13-1.44 2.15"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-dial" viewBox="0 0 24 24"><path d="M6.3 17.75a7.8 7.8 0 1 1 11.4 0m-5.7-5.2 3.2-3.2M9 19.5h6"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-speed" viewBox="0 0 24 24"><path d="M4.6 15.55H2.9m3.45-4.1H3.9m2.8-4.1H5.4M5.9 18.3a7.55 7.55 0 1 0 2.65-12.31m3.1 6.31 3.35-3.05"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-pitch" viewBox="0 0 24 24"><path d="M4.75 16.9h2.35c1.72 0 2.32-1.85 2.95-4.01.65-2.23 1.33-4.04 3.1-4.04h5.72m-3.45-3.42 3.45 3.42-3.45 3.42M4.75 20h5.8"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-reverb" viewBox="0 0 24 24"><path d="M4.6 17.5v-11m4.2 3.1a4.25 4.25 0 0 1 0 4.8m3.25-7.03a8.25 8.25 0 0 1 0 9.26m3.25-11.1a11.5 11.5 0 0 1 0 12.94"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-eq" viewBox="0 0 24 24"><path d="M5.2 5v8m0 3.3V20m6.8-15v3.5m0 3.3V20m6.8-15.15v6.65m0 3.3V20m-15.3-7h3.4m3.4-4.5h3.4m3.4 3h3.4"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-trim" viewBox="0 0 24 24"><path d="M4.75 5.5v13m14.5-13v13M8 7.75h8m-8 8.5h8M8 12h1.7m2.3 0h1.7m2.3 0h.05"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-wav" viewBox="0 0 24 24"><path d="M6 3.5h7.1l4.4 4.4v10.6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2Zm7.1 0v3.2a1.2 1.2 0 0 0 1.2 1.2h3.2M6.5 13.4h1.2l1.24-2.82 1.64 5.4 1.48-3.62 1.15 1.04h1.79"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.65c2 1.45 4.15 2.17 6.75 2.55v5.24c0 3.76-2.62 6.7-6.75 8.96-4.13-2.26-6.75-5.2-6.75-8.96V6.2C7.85 5.82 10 5.1 12 3.65Zm-2.84 8.13 1.98 1.98 3.8-3.8"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M8 10V7.5a4 4 0 0 1 8 0V10m-4 4.1v2.6"/><rect x="5.25" y="10" width="13.5" height="10" rx="2.25"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M11.5 4c.73 4.76 2.74 6.77 7.5 7.5-4.76.73-6.77 2.74-7.5 7.5-.73-4.76-2.74-6.77-7.5-7.5 4.76-.73 6.77-2.74 7.5-7.5Z"/><path d="M20.15 3.6h.6" opacity=".8"/></symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></symbol>
-  </defs></svg>
-
-  <div class="grain" aria-hidden="true"></div>
-  <div class="spot" aria-hidden="true"></div>
-
-  <header class="topbar">
-    <a class="brand" href="#top" aria-label="DeSlop Studio">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" class="bm-bg"/><path d="M5.5 17.5l3-1 2.2-6.5 3.2 13.5 3.4-18 3.2 15 2-5.5 4 2" /></svg>
-      <span class="brand-word">de<span class="brand-slash">/</span>slop</span>
-    </a>
-    <nav class="topnav" aria-label="Sections"><a href="#studio" data-x="nav_studio">Studio</a><a href="#how" data-x="nav_how">How it works</a></nav>
-    <div class="topbar-right"><span class="trial-pill"><i></i><span data-x="trial">TRIAL · UNLIMITED</span></span><select id="language" aria-label="Language"><option value="en">EN</option><option value="tr">TR</option><option value="ru">RU</option><option value="de">DE</option><option value="fr">FR</option><option value="lt">LT</option></select></div>
+<body data-stage="load" data-playing="false" data-has-file="false" data-treated="false" data-busy="false">
+  <header class="masthead">
+    <div class="shell masthead-inner">
+      <a class="brand" href="#stage-load">
+        <svg viewBox="0 0 34 34" aria-hidden="true">
+          <rect x="1" y="1" width="32" height="32" rx="6" fill="none" stroke="currentColor" stroke-opacity=".48"/>
+          <path d="M6 18.5l3-1 2.4-7 3.4 14 3.6-19 3.4 15.5 2-5.5 4 2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>DeSlop</span>
+      </a>
+      <nav id="stageNav" aria-label="Booth stages">
+        <a href="#stage-load" data-stage-link="load" class="is-current"><span aria-hidden="true">01</span> Load</a>
+        <a href="#stage-treat" data-stage-link="treat"><span aria-hidden="true">02</span> Desuno</a>
+        <a href="#stage-norm" data-stage-link="norm"><span aria-hidden="true">03</span> Level</a>
+        <a href="#stage-remix" data-stage-link="remix"><span aria-hidden="true">04</span> Remix</a>
+        <a href="#stage-export" data-stage-link="export"><span aria-hidden="true">05</span> Export</a>
+      </nav>
+      <span class="local-status"><i aria-hidden="true"></i> On-device audio</span>
+    </div>
   </header>
-  <div id="serviceNotice" class="service-notice hidden" role="status">Can’t reach the audio service. Processing and MP3 export may be unavailable for a moment.</div>
 
-  <main id="top">
-    <!-- HERO -->
-    <section class="hero" id="hero">
-      <div class="hero-meta"><span class="eyebrow"><span class="eyebrow-line"></span><span data-i18n="eyebrow">A MORE HUMAN SOUND</span></span><span class="hero-count">V.2026 / <b>001</b></span></div>
-      <h1 class="hero-title" aria-label="Less artificial. More you.">
-        <span class="line machine" data-i18n="hero1">Less artificial.</span>
-        <span class="line human"><em data-i18n="hero2">More you.</em><svg class="scribble" viewBox="0 0 420 26" preserveAspectRatio="none" aria-hidden="true"><path d="M3 17c60-14 118-16 176-9 70 8 146 6 238-5"/></svg></span>
-      </h1>
-      <div class="hero-row">
-        <p class="hero-copy" data-i18n="intro">We’re not fans of AI slop. Soften harshness, shape your sound and give AI music a more human finish.</p>
-        <label class="cta" for="audioFile" id="heroCta"><span class="cta-disc"><svg class="ic"><use href="#i-upload"/></svg></span><span class="cta-text"><b data-x="cta">Drop a track</b><small data-x="cta_sub">WAV · MP3 · M4A · OGG</small></span></label>
-        <div class="badge" aria-hidden="true">
-          <svg viewBox="0 0 120 120"><defs><path id="circ" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text><textPath href="#circ" startOffset="0" textLength="286" lengthAdjust="spacing">NO ACCOUNT ✳ FREE TRIAL ✳ UNLIMITED ✳ </textPath></text></svg>
-          <span class="badge-core">✳</span>
-        </div>
-      </div>
-      <div class="wave-wrap"><canvas id="wave" aria-hidden="true"></canvas><div class="wave-legend"><span class="lg slop"><i></i><span data-x="lg_slop">SLOP</span></span><span class="lg human"><i></i><span data-x="lg_human">HUMAN</span></span><span class="wave-hint" data-x="wave_hint">move to de-slop</span></div></div>
-    </section>
+  <main>
+    <section id="stage-load" class="booth is-active" data-stage="load" aria-labelledby="loadTitle">
+      <svg class="club" viewBox="0 0 1440 590" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="laserPink" gradientUnits="userSpaceOnUse" x1="1200" y1="70" x2="680" y2="370">
+            <stop stop-color="#ff59bc" stop-opacity=".85"/><stop offset="1" stop-color="#ff59bc" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="laserCyan" gradientUnits="userSpaceOnUse" x1="245" y1="85" x2="930" y2="485">
+            <stop stop-color="#66f7f1" stop-opacity=".65"/><stop offset="1" stop-color="#66f7f1" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="clubHaze">
+            <stop stop-color="#461c46" stop-opacity=".74"/><stop offset="1" stop-color="#170d1d" stop-opacity="0"/>
+          </radialGradient>
+          <pattern id="truss" width="64" height="36" patternUnits="userSpaceOnUse">
+            <path d="M0 1h64M0 35h64M0 1l32 34L64 1" fill="none" stroke="#42404b" stroke-width="2"/>
+          </pattern>
+          <pattern id="crowd" width="186" height="72" patternUnits="userSpaceOnUse">
+            <path d="M0 72V51q4-8 13-9a7 8 0 1 1 9 0q11 1 14 11l1 19zm32 0 5-27q2-9 12-10a8 9 0 1 1 10 0q11 1 16 15l4 22zm34 0 10-19 10-5a7 8 0 1 1 9 0l11 6 6 18zm38 0 7-26 10-7-7-16 3-10 4 3-1 7 11 15a9 9 0 1 1 7 4q12-1 13 12l3 18zm40 0 9-22 8-4a7 8 0 1 1 10 0q12 3 15 13v13z" fill="#08090c"/>
+          </pattern>
+        </defs>
+        <ellipse cx="940" cy="250" rx="720" ry="335" fill="url(#clubHaze)"/>
+        <path d="M0 42h1440v36H0z" fill="url(#truss)" opacity=".55"/>
+        <g fill="#13141a" stroke="#42404b" stroke-width="2">
+          <path d="M219 70h40l8 24h-55zM1177 70h42l15 24h-63zM431 72h30l14 20h-45zM984 72h36l4 23h-45z"/>
+        </g>
+        <g fill="url(#laserCyan)">
+          <path d="m242 94 896 95-33 10zm0 0 871 204-36 8zm0 0 831 316-43 7zm0 0 683 382-19 12zm0 0 545 427-27 4z"/>
+          <path d="M215 93h52v3h-52z"/>
+        </g>
+        <g fill="url(#laserPink)">
+          <path d="M1202 94 352 240l-8-11zm0 0L393 351l-20-10zm0 0L490 461l-16-5zm0 0L641 527l-20-4zm0 0L831 556l-23-8z"/>
+          <path d="M1172 93h58v3h-58z"/>
+        </g>
+        <path d="M0 505h1440v72H0z" fill="url(#crowd)"/>
+        <path d="M0 575h1440v15H0z" fill="#08090c"/>
+      </svg>
 
-    <div class="ticker" aria-hidden="true"><div class="ticker-track"><span>NO ACCOUNT NEEDED</span><i>✳</i><span>UNLIMITED TRIAL</span><i>✳</i><span>WAV · MP3 EXPORT</span><i>✳</i><span>RUNS IN YOUR BROWSER</span><i>✳</i><span>SIX LANGUAGES</span><i>✳</i><span>NO ACCOUNT NEEDED</span><i>✳</i><span>UNLIMITED TRIAL</span><i>✳</i><span>WAV · MP3 EXPORT</span><i>✳</i><span>RUNS IN YOUR BROWSER</span><i>✳</i><span>SIX LANGUAGES</span><i>✳</i></div></div>
+      <div class="shell booth-grid">
+        <div class="hero-copy">
+          <p class="station"><i aria-hidden="true"></i> The 2 A.M. booth</p>
+          <h1 id="loadTitle">Stop listening.<br><em>Start spinning.</em></h1>
+          <p class="intro">Load a track, take the edge off, and make it your own.</p>
 
-    <!-- STUDIO -->
-    <section class="studio" id="studio" aria-label="Studio">
-      <div class="studio-head reveal">
-        <h2 class="studio-title"><span data-x="studio_t1">Three moves.</span> <em data-x="studio_t2">That’s all.</em></h2>
-        <ol class="stepper" aria-label="Progress">
-          <li data-step="drop"><span>01</span><b data-x="st1">Drop</b></li>
-          <li data-step="treat"><span>02</span><b data-x="st2">Treat</b></li>
-          <li data-step="shape"><span>03</span><b data-x="st3">Shape</b></li>
-          <li class="stepper-bar" aria-hidden="true"><i></i></li>
-        </ol>
-      </div>
-
-      <div class="studio-grid">
-        <div class="work-column">
-          <article class="panel open reveal" data-panel="drop">
-            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">01</span><h3 data-i18n="upload">Upload your track</h3><small class="panel-sub" data-x="sub1"></small><span class="panel-state"></span></button>
-            <div class="panel-body"><div class="panel-inner">
-              <label class="dropzone" id="dropzone" for="audioFile">
-                <input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac">
-                <span class="dz-ring" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="upload-icon" aria-hidden="true"><svg class="ic"><use href="#i-upload"/></svg></span>
-                <span class="drop-main" data-i18n="drop">Drop your audio here</span><span class="drop-sub" data-i18n="browse">or click to browse</span>
-                <span class="file-chip hidden" id="fileChip"><span class="file-chip-icon"><svg class="ic"><use href="#i-wav"/></svg></span><span id="fileName">—</span><span id="fileSize"></span><button type="button" class="remove-file" id="removeFile" aria-label="Remove file">×</button></span>
-              </label>
-              <div class="upload-foot"><span><svg class="ic sm"><use href="#i-shield"/></svg> <span data-i18n="filelimit">Up to 63 MB · 15 minutes</span></span><span id="durationLabel">Nothing yet</span></div>
-            </div></div>
-          </article>
-
-          <article class="panel reveal" data-panel="treat">
-            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">02</span><h3 data-i18n="strength">Anti-slop treatment</h3><small class="panel-sub" data-x="sub2"></small><span class="panel-state"></span></button>
-            <div class="panel-body"><div class="panel-inner">
-              <p class="panel-description" data-i18n="strengthdesc">Tame harsh highs and sibilance with a careful de-essing and EQ chain.</p>
-              <div class="strength-row"><span class="range-end" data-i18n="light">LIGHT</span><input id="strength" type="range" min="1" max="3" step="1" value="3" aria-label="Strength"><span class="range-end" data-i18n="strong">STRONG</span><output id="strengthValue">Strong</output></div>
-              <div class="range-scale"><span data-i18n="subtle">Subtle</span><span data-i18n="noticeable">More noticeable</span></div>
-              <button class="primary-button magnetic" id="processButton" type="button" disabled><svg class="ic"><use href="#i-spark"/></svg><span id="processButtonText">Add a track first</span><svg class="ic arrow"><use href="#i-arrow"/></svg></button>
-              <div class="status-message" id="statusMessage" role="status" aria-live="polite"></div>
-              <div class="desuno-bottom"><svg class="ic sm"><use href="#i-lock"/></svg><span data-i18n="privacy">Your track is uploaded for processing and deleted after the response. Effects run in your browser.</span></div>
-            </div></div>
-          </article>
-
-          <article class="panel reveal" data-panel="shape" id="effectsPanel">
-            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">03</span><h3 data-i18n="editor">Shape your sound</h3><small class="panel-sub" data-x="sub3"></small><span class="panel-state"></span></button>
-            <div class="panel-body"><div class="panel-inner">
-              <p class="panel-description" data-i18n="editdesc">Tune your sound, trim the track and export in WAV or MP3.</p>
-              <div class="effects-lock" id="effectsLock"><svg class="ic"><use href="#i-lock"/></svg><span data-i18n="locked">Your track unlocks the editor</span></div>
-              <div class="effect-controls hidden" id="effectControls">
-                <div class="fx-select-row"><label><span data-i18n="fxPreset">Sound preset</span><select id="soundPreset"><option value="custom">Custom</option><option value="nightcore">Nightcore</option><option value="slowed">Slowed + reverb</option><option value="lofi">Lo-fi</option><option value="original">Dry (treated)</option><option value="8d">8D audio</option><option value="dreamscape">Dreamscape</option><option value="vinyl">Vinyl</option><option value="arcade">Arcade</option></select></label></div>
-                <div class="fx-saved"><input id="presetName" maxlength="40" placeholder="Name your preset" aria-label="Preset name"><button id="savePreset" type="button">Save</button><select id="myPreset" aria-label="My presets"><option value="">My presets</option></select><button id="deletePreset" type="button" aria-label="Delete selected preset">×</button></div><p class="fx-saved-note" id="savedPresetStatus">Saved in this browser.</p>
-                <div class="control-row"><div class="control-title"><span><svg class="ic sm"><use href="#i-speed"/></svg>Speed</span><output id="speedValue">1.20×</output></div><input type="range" id="speed" min="0.75" max="1.6" value="1.2" step="0.01" aria-label="Speed"><div class="range-scale"><span>0.75×</span><span>1.60×</span></div></div>
-                <label class="fx-toggle"><input type="checkbox" id="preservePitch"> <span data-i18n="fxPreserve">Preserve pitch when changing speed</span></label>
-                <div class="control-row"><div class="control-title"><span><svg class="ic sm"><use href="#i-pitch"/></svg>Pitch</span><output id="pitchValue">+3 st</output></div><input type="range" id="pitch" min="-6" max="8" value="3" step="1" aria-label="Pitch"><div class="range-scale"><span>−6 st</span><span>+8 st</span></div></div>
-                <div class="control-row"><div class="control-title"><span><svg class="ic sm"><use href="#i-reverb"/></svg>Reverb</span><output id="reverbValue">18%</output></div><input type="range" id="reverb" min="0" max="70" value="18" step="1" aria-label="Reverb"><div class="range-scale"><span>Dry</span><span>Wide</span></div></div>
-                <div class="fx-select-row"><label>Reverb room<select id="room"><option>Custom</option><option>Default</option><option>Drum Room</option><option>Bathroom</option><option>Stairwell</option><option>Parking Garage</option><option>Concert Hall</option><option>Cathedral</option><option>School Assembly</option></select></label><label>EQ preset<select id="eqPreset"><option>Custom</option><option>Default</option><option>Bass Boost</option><option>Bass Cut</option><option>Bright</option><option>Dark</option><option>Vocal Clarity</option><option>Podcast Warm</option><option>Loudness</option><option>Night Mode</option><option>Rock</option><option>Metal</option><option>EDM</option><option>House</option><option>Hip Hop</option><option>Pop</option><option>Acoustic</option><option>Jazz</option><option>Classical</option><option>LoFi</option><option>Reggae</option></select></label></div>
-                <div class="eq-row"><div class="control-title"><span><svg class="ic sm"><use href="#i-eq"/></svg>EQ · 3 bands</span><span class="eq-note">dB</span></div><div class="eq-controls"><label><span>BASS</span><input type="range" id="bass" min="-12" max="12" value="2" aria-label="Bass EQ"><output id="bassValue">+2</output></label><label><span>MID</span><input type="range" id="mid" min="-12" max="12" value="0" aria-label="Mid EQ"><output id="midValue">0</output></label><label><span>HIGH</span><input type="range" id="treble" min="-12" max="12" value="3" aria-label="High EQ"><output id="trebleValue">+3</output></label></div></div>
-                <details class="fx-advanced"><summary><b data-i18n="fxSpace">Space & texture</b><span>8D · stereo · chorus · vinyl</span></summary><div id="fxExtra"></div></details>
-                <div class="export-options"><label><span data-i18n="trimstart">Trim start (s)</span><input id="trimStart" type="number" min="0" step="0.1" value="0"></label><label><span data-i18n="trimend">Trim end (s)</span><input id="trimEnd" type="number" min="0" step="0.1" value="0"></label><label><span data-i18n="format">Format</span><select id="format"><option>WAV</option><option>MP3</option></select></label><label><span data-i18n="quality">MP3 bitrate</span><select id="bitrate"><option value="96">96 kbps</option><option value="128">128 kbps</option><option value="192" selected>192 kbps</option><option value="256">256 kbps</option><option value="320">320 kbps</option></select></label></div>
-                <div class="effects-actions"><button type="button" class="secondary-button" id="previewButton" disabled><svg class="ic"><use href="#i-ear"/></svg><span class="lbl" data-i18n="preview">Preview</span></button><button type="button" class="export-button magnetic" id="exportButton" disabled><svg class="ic"><use href="#i-download"/></svg><span class="lbl" data-i18n="export">Export audio</span></button></div>
-                <p class="effect-hint" id="effectHint" data-i18n="hint">Settings apply when you preview or export. Pitch and speed affect each other.</p>
-              </div>
-            </div></div>
-          </article>
+          <div class="load-bay">
+            <input id="fileInput" class="visually-hidden" type="file" accept="audio/*" aria-label="Load a track">
+            <label id="dropzone" for="fileInput">
+              <svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M4 20h7l3 5h8l3-5h7v11H4zM4 20l5-8h4m19 8-5-8h-4M18 4v14m-5-5 5 5 5-5"/>
+              </svg>
+              <span><strong>Load a track</strong><small>Drop audio here or browse</small></span>
+              <span class="load-arrow" aria-hidden="true">↗</span>
+            </label>
+          </div>
         </div>
 
-        <aside class="listen-column">
-          <article class="listen-card reveal" id="listenCard">
-            <div class="listen-top"><span class="listen-label"><span class="sound-bars"><i></i><i></i><i></i><i></i></span><span data-i18n="listen">LISTENING ROOM</span></span><span class="listen-number" id="trackState">WAITING</span></div>
-            <div class="turntable" id="artwork">
-              <div class="plinth-glow"></div>
-              <div class="vinyl" id="vinyl">
-                <div class="vinyl-grooves"></div><div class="vinyl-sheen"></div>
-                <div class="vinyl-label"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="lab" d="M50 50m-33 0a33 33 0 1 1 66 0a33 33 0 1 1-66 0"/></defs><text><textPath href="#lab" textLength="205" lengthAdjust="spacing">LESS ARTIFICIAL ✳ MORE YOU ✳ </textPath></text></svg><span class="label-glyph">d.</span></div>
-                <i class="spindle"></i>
-              </div>
-              <svg class="tonearm" viewBox="0 0 100 160" aria-hidden="true"><circle cx="82" cy="22" r="12" class="ta-base"/><circle cx="82" cy="22" r="4" class="ta-pin"/><path d="M82 22 L38 128" class="ta-arm"/><rect x="26" y="124" width="22" height="12" rx="3" transform="rotate(25 37 130)" class="ta-head"/></svg>
+        <div class="hardware turntable">
+          <div class="deck-top">
+            <span class="engraved">Deck <b>A</b></span>
+            <div class="deck-display lcd" aria-live="polite">
+              <strong id="fileName">No track loaded</strong>
+              <span id="fileMeta">Awaiting audio</span>
             </div>
-            <div class="track-info"><div><div class="track-title" id="trackTitle">Your track</div><div class="track-subtitle" id="trackSubtitle">Choose an audio file</div></div></div>
-            <div class="player hidden" id="player"><audio id="audioPlayer" preload="metadata"></audio><div class="player-controls"><button id="playButton" class="play-button" type="button" aria-label="Play">▶</button><span id="currentTime">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Progress"><span id="totalTime">0:00</span></div><div class="player-bottom"><span id="playerLabel">TREATED TRACK</span><button id="toggleProcessed" type="button" class="text-button">EFFECTS PREVIEW ↗</button></div></div>
-            <div class="listen-empty" id="listenEmpty"><span class="empty-line"></span><span data-x="empty">YOUR SOUND<br>STARTS HERE</span><span class="empty-line"></span></div>
-          </article>
-          <div class="side-note reveal"><svg class="ic"><use href="#i-spark"/></svg><p><strong data-i18n="note">A note on the sound</strong><br><span data-i18n="notecontent">A thoughtful finish, not a magic fix. Processing can change instruments too.</span></p></div>
-        </aside>
+          </div>
+          <div class="deck-mechanics" aria-hidden="true">
+            <div class="platter">
+              <div class="record">
+                <div class="slipmat"><span>DeSlop</span><i></i></div>
+              </div>
+            </div>
+            <svg class="tonearm" viewBox="0 0 100 220" fill="none">
+              <defs>
+                <linearGradient id="armMetal" x1="0" x2="1">
+                  <stop stop-color="#535663"/><stop offset=".48" stop-color="#b5b8c2"/><stop offset="1" stop-color="#6b6d79"/>
+                </linearGradient>
+              </defs>
+              <circle cx="69" cy="38" r="28" fill="#101114" stroke="#4b4d55" stroke-width="2"/>
+              <circle cx="69" cy="38" r="20" fill="#2a2c31" stroke="#777984"/>
+              <path d="M75 26 63 120q-2 17-11 27l-28 37" stroke="#08090b" stroke-width="13" stroke-linecap="round"/>
+              <path d="M73 25 61 119q-2 17-11 27l-28 37" stroke="url(#armMetal)" stroke-width="8" stroke-linecap="round"/>
+              <path d="m22 174 15 11-16 23-15-11z" fill="#141519" stroke="#636571"/>
+              <path d="m13 195 7 5M69 30l-2 15" stroke="#c3c6d0" stroke-width="2"/>
+            </svg>
+            <div class="deck-strobe"></div>
+            <div class="deck-progress"><span></span></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- HOW -->
-    <section class="how" id="how">
-      <h2 class="how-title reveal"><span data-x="how_t1">Made by machines.</span> <em data-x="how_t2">Finished by you.</em></h2>
-      <div class="how-grid">
-        <article class="how-card reveal"><span class="how-num">01</span><svg class="ic xl"><use href="#i-wav"/></svg><h3 data-x="h1t">Spot the slop</h3><p data-x="h1d">AI music often rings with a harsh, glassy top end. We find the sibilance and brittle highs that give it away.</p></article>
-        <article class="how-card reveal"><span class="how-num">02</span><svg class="ic xl"><use href="#i-dial"/></svg><h3 data-x="h2t">Iron it out</h3><p data-x="h2d">A careful de-esser and EQ chain softens the edges. Pick light, medium or strong. Nothing is hidden.</p></article>
-        <article class="how-card reveal"><span class="how-num">03</span><svg class="ic xl"><use href="#i-eq"/></svg><h3 data-x="h3t">Make it yours</h3><p data-x="h3d">Speed, pitch, reverb, EQ and trim. Hear it, then export as WAV or MP3.</p></article>
-      </div>
+    <section class="shell howto" aria-labelledby="howTitle">
+      <h2 id="howTitle">Four moves to a <em>new track</em></h2>
+      <ol class="moves">
+        <li><span class="mv-n">01</span><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="4"/><path d="M20 6v6M6 20h6"/></svg><h3>Drop a song</h3><p>Any MP3, WAV, M4A, OGG or FLAC. It stays on your device.</p></li>
+        <li><span class="mv-n">02</span><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22l4-2 3-8 4 18 4-24 4 20 3-9 6 3"/></svg><h3>Clean + level</h3><p>Desuno takes the glassy AI shimmer off automatically, then the normalizer sets the loudness.</p></li>
+        <li><span class="mv-n">03</span><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="13" height="13" rx="3"/><rect x="22" y="5" width="13" height="13" rx="3"/><rect x="5" y="22" width="13" height="13" rx="3"/><rect x="22" y="22" width="13" height="13" rx="3"/></svg><h3>Edit it</h3><p>Hit a pad: nightcore, slowed, lo-fi, vaporwave. Then nudge the faders live.</p></li>
+        <li><span class="mv-n">04</span><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="6" fill="currentColor"/></svg><h3>Bounce it</h3><p>One click renders a WAV. Same chain you just heard.</p></li>
+      </ol>
     </section>
 
-    <footer class="page-footer">
-      <div class="foot-word" aria-hidden="true">de/slop</div>
-      <div class="foot-row"><span>DE / SLOP <i>✳</i> 2026 <i>✳</i> <span data-x="made">made by Sherlock</span></span><span data-x="foot">YOUR SOUND. YOUR VISION.</span><a href="#top" data-x="top">Back to top ↑</a></div>
-    </footer>
+    <div class="shell rack">
+      <section id="stage-stems" class="hardware module stems" aria-labelledby="stemsTitle">
+        <div class="module-head">
+          <div><p class="engraved">Stem rescue</p><h2 id="stemsTitle">Vocal drift fix</h2></div>
+          <span class="power is-on" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Auto</span></span>
+        </div>
+        <p class="stem-hint">Did the voice slide up or down halfway through? Drop the vocal stem (and the instrumental). I find the timbre drift and pull it back by itself.</p>
+        <div class="stem-slots">
+          <label class="stem-slot" id="vocalDrop" for="vocalInput">
+            <input id="vocalInput" class="visually-hidden" type="file" accept="audio/*" aria-label="Vocal stem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+            <b>Vocal stem</b><small id="vocalName">drop or browse</small>
+          </label>
+          <label class="stem-slot" id="instDrop" for="instInput">
+            <input id="instInput" class="visually-hidden" type="file" accept="audio/*" aria-label="Instrumental stem">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>
+            <b>Instrumental</b><small id="instName">optional</small>
+          </label>
+        </div>
+        <canvas id="driftCurve" width="480" height="96" aria-label="Timbre drift over time"></canvas>
+        <p id="driftStatus" class="lcd status" role="status"></p>
+      </section>
+
+      <section id="stage-treat" class="hardware module fx is-locked" data-stage="treat" aria-labelledby="treatTitle">
+        <div class="module-head">
+          <div><p class="engraved">FX unit</p><h2 id="treatTitle">Desuno</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+        </div>
+        <div class="fx-depth">
+          <div class="control-head">
+            <label for="strength">Polish depth</label>
+            <output id="strengthValue" class="lcd" for="strength">Strong</output>
+          </div>
+          <div class="depth-scale">
+            <input id="strength" class="fader" type="range" min="1" max="3" step="1" value="3" style="--p:100%">
+          </div>
+          <div class="endpoints"><span>Light</span><span>Strong</span></div>
+        </div>
+        <p id="desunoStatus" class="lcd status" role="status"></p>
+        <div class="fx-actions">
+          <button id="desunoBtn" type="button" disabled><i aria-hidden="true"></i> Run again</button>
+          <button id="skipDesuno" type="button" disabled aria-label="Bypass Desuno, skip this step"><i aria-hidden="true"></i> Bypass</button>
+        </div>
+      </section>
+
+      <section id="stage-norm" class="hardware module level is-locked" data-stage="norm" aria-labelledby="normTitle">
+        <div class="module-head">
+          <div><p class="engraved">Loudness unit</p><h2 id="normTitle">Level</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+        </div>
+        <div class="targets" role="group" aria-label="Loudness target">
+          <button type="button" data-lufs="-14" class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg><b>-14</b><small>Spotify · YouTube</small></button>
+          <button type="button" data-lufs="-16"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>-16</b><small>Apple · Podcasts</small></button>
+          <button type="button" data-lufs="-23"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8M12 18v3"/></svg><b>-23</b><small>Broadcast EBU</small></button>
+          <button type="button" data-lufs="-10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3 6 13h5l-1 8 8-11h-5z"/></svg><b>-10</b><small>Club · SoundCloud</small></button>
+        </div>
+        <div class="fx-depth">
+          <div class="control-head"><label for="lufs">Custom target</label><output id="lufsOut" class="lcd" for="lufs">-14.0 LUFS</output></div>
+          <div class="depth-scale"><input id="lufs" class="fader" type="range" min="-30" max="-6" step="0.5" value="-14"></div>
+          <div class="endpoints"><span>-30</span><span>-6 LUFS</span></div>
+        </div>
+        <dl class="meters">
+          <div><dt>Before</dt><dd id="lufsBefore" class="lcd">—</dd></div>
+          <div><dt>After</dt><dd id="lufsAfter" class="lcd">—</dd></div>
+          <div><dt>True peak</dt><dd id="peakAfter" class="lcd">—</dd></div>
+          <div><dt>Gain</dt><dd id="gainApplied" class="lcd">—</dd></div>
+        </dl>
+        <p id="normStatus" class="lcd status" role="status"></p>
+        <div class="fx-actions">
+          <button id="toEdit" type="button" disabled><i aria-hidden="true"></i> Continue to edit</button>
+          <button id="skipNorm" type="button" disabled aria-label="Bypass leveling"><i aria-hidden="true"></i> Bypass</button>
+          <button id="dlNorm" type="button" disabled>24-bit WAV</button>
+        </div>
+      </section>
+
+      <section id="stage-remix" class="hardware module mixer is-locked" data-stage="remix" aria-labelledby="remixTitle">
+        <div class="module-head">
+          <div><p class="engraved">Live mixer</p><h2 id="remixTitle">Remix</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+        </div>
+        <div class="mixer-controls">
+          <div class="mix-top">
+            <fieldset class="performance">
+              <legend>Performance pads</legend>
+              <div class="pad-grid">
+                <button type="button" data-preset="nightcore" class="is-active"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 6.5a9 9 0 1 0 4.5 14.8A10 10 0 0 1 21 6.5z"/><path d="M26 6v4M24 8h4M8 5v3M6.5 6.5h3"/></svg><span class="pad-name">Nightcore</span><small>1.20x + verb</small></button>
+                <button type="button" data-preset="slowed"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4c4.5 6 7 9.5 7 13a7 7 0 0 1-14 0c0-3.5 2.5-7 7-13z"/><path d="M12.5 18.5a3.5 3.5 0 0 0 3 3"/></svg><span class="pad-name">Slowed + reverb</span><small>0.85x deep verb</small></button>
+                <button type="button" data-preset="sped"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 3 8 18h7l-2 11 11-16h-7z"/></svg><span class="pad-name">Sped up</span><small>1.30x bright</small></button>
+                <button type="button" data-preset="lofi"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="24" height="16" rx="3"/><circle cx="11" cy="16" r="3"/><circle cx="21" cy="16" r="3"/><path d="M11 21h10"/></svg><span class="pad-name">Lo-fi</span><small>0.92x warm</small></button>
+                <button type="button" data-preset="vaporwave"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 19a10 10 0 0 1 20 0z"/><path d="M4 23h24M7 27h18M10 31h12"/></svg><span class="pad-name">Vaporwave</span><small>0.78x haze</small></button>
+                <button type="button" data-preset="slowdown"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h14M9 27h14M10 5c0 7 12 7 12 11s-12 4-12 11M22 5c0 7-12 7-12 11"/></svg><span class="pad-name">Slow down</span><small>0.80x dry</small></button>
+                <button type="button" data-preset="custom"><svg class="pad-ico" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v22M16 5v22M25 5v22"/><circle cx="7" cy="20" r="2.6"/><circle cx="16" cy="11" r="2.6"/><circle cx="25" cy="17" r="2.6"/></svg><span class="pad-name">Custom</span><small>your mix</small></button>
+                <span class="blank-pad" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M16 9v14M9 16h14"/></svg><small>soon</small></span>
+              </div>
+              <p class="preset-info" id="presetInfo" aria-live="polite"><b>Nightcore</b> Higher, faster, brighter. Pitch climbs with speed, like a record spun too quick.</p>
+            </fieldset>
+
+            <div class="tempo-deck">
+              <div class="platter jog" aria-hidden="true">
+                <div class="record"><div class="slipmat"><i></i></div></div>
+              </div>
+              <div class="channel tempo">
+                <label for="speed">Tempo</label>
+                <div class="channel-track"><input id="speed" class="fader vertical" type="range" min="0.5" max="2" step="0.01" value="1.2" style="--p:46.67%"></div>
+                <output id="speedOut" class="lcd" for="speed">1.20×</output>
+              </div>
+            </div>
+          </div>
+
+          <div class="channel-bank" role="group" aria-label="Mixer channels">
+            <div class="channel">
+              <label for="pitch">Pitch</label>
+              <div class="channel-track"><input id="pitch" class="fader vertical" type="range" min="-12" max="12" step="1" value="0" style="--p:50%"></div>
+              <output id="pitchOut" class="lcd" for="pitch">0 st</output>
+            </div>
+            <div class="channel">
+              <label for="reverb">Reverb</label>
+              <div class="channel-track"><input id="reverb" class="fader vertical" type="range" min="0" max="100" step="1" value="30" style="--p:30%"></div>
+              <output id="reverbOut" class="lcd" for="reverb">30%</output>
+            </div>
+            <div class="channel">
+              <label for="bass">Bass</label>
+              <div class="channel-track"><input id="bass" class="fader vertical" type="range" min="-12" max="12" step="1" value="0" style="--p:50%"></div>
+              <output id="bassOut" class="lcd" for="bass">0 dB</output>
+            </div>
+            <div class="channel">
+              <label for="mid">Mid</label>
+              <div class="channel-track"><input id="mid" class="fader vertical" type="range" min="-12" max="12" step="1" value="0" style="--p:50%"></div>
+              <output id="midOut" class="lcd" for="mid">0 dB</output>
+            </div>
+            <div class="channel">
+              <label for="treble">Treble</label>
+              <div class="channel-track"><input id="treble" class="fader vertical" type="range" min="-12" max="12" step="1" value="0" style="--p:50%"></div>
+              <output id="trebleOut" class="lcd" for="treble">0 dB</output>
+            </div>
+            <div class="meter-bank" aria-hidden="true">
+              <span>VU</span><div class="meters"><i class="meter"></i><i class="meter"></i></div>
+            </div>
+          </div>
+
+          <fieldset class="loop-fields">
+            <legend>Loop trim <span>· seconds</span></legend>
+            <div class="loop-inputs">
+              <label for="trimStart">Loop in<input id="trimStart" class="lcd" type="number" min="0" step="0.1" value="0" inputmode="decimal"></label>
+              <label for="trimEnd">Loop out<input id="trimEnd" class="lcd" type="number" min="0" step="0.1" placeholder="0.0" inputmode="decimal"></label>
+            </div>
+          </fieldset>
+        </div>
+      </section>
+
+      <section id="stage-export" class="hardware module recorder is-locked" data-stage="export" aria-labelledby="exportTitle">
+        <div class="module-head">
+          <div><p class="engraved">Recorder</p><h2 id="exportTitle">Export</h2></div>
+          <span class="power" aria-hidden="true"><i></i><span class="standby">Standby</span><span class="online">Online</span></span>
+        </div>
+        <button id="exportBtn" type="button" disabled><i aria-hidden="true"></i> Bounce to WAV</button>
+        <p id="exportStatus" class="lcd status" role="status"></p>
+      </section>
+    </div>
   </main>
+
+  <footer class="shell footer">
+    <p>Nothing leaves this device. Desuno is gentle polish, not magic.</p>
+    <p>made by <strong>Sherlock</strong></p>
+  </footer>
+
+  <aside class="transport" aria-label="Deck A playback">
+    <div class="shell transport-inner">
+      <button id="playBtn" type="button" aria-label="Play">
+        <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5 20 12 8 19.5z"/></svg>
+        <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.5h4v15H6zm8 0h4v15h-4z"/></svg>
+      </button>
+      <div class="wave-deck">
+        <div class="wave-meta"><span>Deck A</span><span class="lcd clock"><span id="timeNow">0:00</span><span aria-hidden="true">/</span><span id="timeTotal">0:00</span></span></div>
+        <div class="wave-screen"><canvas id="wave" width="800" height="44" aria-label="Audio waveform. Click to seek.">Audio waveform</canvas></div>
+      </div>
+      <div class="crossfader" role="group" aria-label="Compare original and treated audio">
+        <button id="abOriginal" type="button" class="is-active"><b aria-hidden="true">A</b> Original<span class="visually-hidden selection"> selected</span></button>
+        <span class="cross-track" aria-hidden="true"><i></i></span>
+        <button id="abTreated" type="button" disabled><b aria-hidden="true">B</b> Treated<span class="visually-hidden selection"> selected</span></button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="toast" class="lcd" role="status" aria-live="polite" aria-atomic="true"></div>
 </body>
 </html>
