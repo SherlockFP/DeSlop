@@ -1,6 +1,6 @@
-import { processDesuno, normalizeBuffer, encodeWav24, peaks } from './audio.js?v=12';
-import { renderMix, LivePlayer, stretch, EQ_PRESETS, DEFAULTS } from './fx.js?v=12';
-import { fixVocalDrift, mixBuffers } from './drift.js?v=12';
+import { processDesuno, normalizeBuffer, encodeWav24, peaks } from './audio.js?v=13';
+import { renderMix, LivePlayer, stretch, EQ_PRESETS, DEFAULTS } from './fx.js?v=13';
+import { fixVocalDrift, mixBuffers } from './drift.js?v=13';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -80,16 +80,16 @@ const accent = () => getComputedStyle(document.documentElement).getPropertyValue
 function size() { dpr = Math.min(1.5, devicePixelRatio || 1); cw = cv.clientWidth; chh = cv.clientHeight; if (!cw || !chh) return; cv.width = Math.round(cw * dpr); cv.height = Math.round(chh * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0); dirty = true; }
 new ResizeObserver(size).observe(cv);
 function draw() {
-  if (!cw) return; g.clearRect(0, 0, cw, chh);
+  if (!cw) return; g.globalAlpha = 1; g.clearRect(0, 0, cw, chh);
   const mid = chh / 2, dur = S.original?.duration || 1;
-  const col = accent();
-  if (!S.peaks) { g.fillStyle = 'rgba(183,201,223,.25)'; for (let i = 0; i < 90; i++) { const h = 3 + 6 * Math.abs(Math.sin(i * .4)); g.fillRect(i * (cw / 90) + 1, mid - h / 2, Math.max(1, cw / 90 - 3), h); } return; }
+  const css = getComputedStyle(document.documentElement), cv_ = (n, d) => css.getPropertyValue(n).trim() || d, col = accent(), cRest = cv_('--wave-rest', 'rgba(183,201,223,.55)'), cCut = cv_('--wave-cut', 'rgba(183,201,223,.14)'), cHead = cv_('--wave-head', '#fff');
+  if (!S.peaks) { g.fillStyle = cRest; g.globalAlpha = .45; for (let i = 0; i < 90; i++) { const h = 3 + 6 * Math.abs(Math.sin(i * .4)); g.fillRect(i * (cw / 90) + 1, mid - h / 2, Math.max(1, cw / 90 - 3), h); } return; }
   const n = S.peaks.length, step = cw / n, bw = Math.max(1, step * .6);
   const a = player.start / dur * cw, b = player.end / dur * cw, px = player.pos / dur * cw;
   const played = new Path2D(), rest = new Path2D(), cut = new Path2D();
   for (let i = 0; i < n; i++) { const x = i * step, h = Math.max(2, S.peaks[i] * chh * .86); (x < a || x > b ? cut : x < px ? played : rest).rect(x, mid - h / 2, bw, h); }
-  g.fillStyle = 'rgba(183,201,223,.55)'; g.fill(rest); g.fillStyle = col; g.fill(played); g.fillStyle = 'rgba(183,201,223,.14)'; g.fill(cut);
-  g.fillStyle = '#fff'; g.fillRect(px - 1, 0, 2, chh);
+  g.fillStyle = cRest; g.fill(rest); g.fillStyle = col; g.fill(played); g.fillStyle = cCut; g.fill(cut);
+  g.fillStyle = cHead; g.fillRect(px - 1, 0, 2, chh);
 }
 let lvl = 0, frame = 0;
 function loop() {
@@ -165,10 +165,10 @@ addEventListener('drop', (e) => { if (e.target.closest?.('.stem-slot')) return; 
 const ST = { vocal: null, inst: null, fixedVocal: null, name: 'stems' };
 const dc = $('#driftCurve'), dg = dc.getContext('2d');
 function drawDrift(rep) {
-  const w = dc.width, hgt = dc.height; dg.clearRect(0, 0, w, hgt); dg.strokeStyle = 'rgba(183,201,223,.25)'; dg.setLineDash([4, 4]); dg.beginPath(); dg.moveTo(0, hgt / 2); dg.lineTo(w, hgt / 2); dg.stroke(); dg.setLineDash([]);
+  const w = dc.width, hgt = dc.height; dg.clearRect(0, 0, w, hgt); dg.strokeStyle = 'rgba(80,120,140,.35)'; dg.setLineDash([4, 4]); dg.beginPath(); dg.moveTo(0, hgt / 2); dg.lineTo(w, hgt / 2); dg.stroke(); dg.setLineDash([]);
   if (!rep || !rep.curve?.length) return;
   const dur = Math.max(...rep.curve.map(c => c.t)) + 1, line = (curve, color) => { dg.strokeStyle = color; dg.lineWidth = 2; dg.beginPath(); curve.forEach((c, i) => { const x = c.t / dur * w, y = hgt / 2 - Math.max(-1, Math.min(1, Math.log(c.alpha) / 0.4)) * (hgt / 2 - 6); i ? dg.lineTo(x, y) : dg.moveTo(x, y); }); dg.stroke(); };
-  line(rep.curve, '#ffb26b'); if (rep.after?.length) line(rep.after, '#b9f27c');
+  const cs = getComputedStyle(document.documentElement); line(rep.curve, cs.getPropertyValue('--curve-before').trim() || '#ffb26b'); if (rep.after?.length) line(rep.after, cs.getPropertyValue('--curve-after').trim() || '#b9f27c');
 }
 async function stemChanged(kind, file) {
   if (!file) return;
