@@ -4,6 +4,10 @@ An audio workflow for reducing harshness and sibilance in AI-generated music, fo
 
 The treatment is an independently implemented FFmpeg de-esser and EQ chain inspired by the public descriptions of InstaSong Desunofier and Reverbify. It does not claim to reproduce either product's proprietary algorithm. It may affect instruments as well as vocals. Pitch and speed use varispeed and are linked.
 
+## Trial mode
+
+By default (`TRIAL_MODE=1`) there are no accounts or credits: anyone can treat and export, rate limited per IP. Set `TRIAL_MODE=0` to restore accounts and metering (the test suite does this). The server returns 503 if FFmpeg is missing.
+
 ## Local development
 
 Requires Python 3.11+, FFmpeg and ffprobe on PATH. The development server binds only to localhost. Example on Windows:

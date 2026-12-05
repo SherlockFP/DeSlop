@@ -134,6 +134,12 @@ def assets(name):
     return send_from_directory(ROOT, name)
 
 
+@app.errorhandler(RuntimeError)
+def engine_missing(error):
+    app.logger.error('%s', error)
+    return fail('The audio engine is not installed on the server (FFmpeg).', 503)
+
+
 @app.get('/api/session')
 def get_session():
     session.setdefault('csrf', secrets.token_urlsafe(32))
@@ -229,7 +235,11 @@ def audio_file():
     temp = tempfile.TemporaryDirectory(prefix='antislopy-', dir=root)
     path = Path(temp.name) / 'input'
     upload.save(path)
-    probe = subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','json',str(path)], capture_output=True, timeout=30)
+    try:
+        probe = subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','json',str(path)], capture_output=True, timeout=30)
+    except FileNotFoundError:
+        temp.cleanup()
+        raise RuntimeError('FFmpeg is not installed')
     if probe.returncode:
         temp.cleanup()
         raise ValueError('Audio file could not be read.')
