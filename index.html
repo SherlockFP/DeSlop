@@ -55,7 +55,7 @@
         <p class="hero-copy" data-i18n="intro">We’re not fans of AI slop. Soften harshness, shape your sound and give AI music a more human finish.</p>
         <label class="cta" for="audioFile" id="heroCta"><span class="cta-disc"><svg class="ic"><use href="#i-upload"/></svg></span><span class="cta-text"><b data-x="cta">Drop a track</b><small data-x="cta_sub">WAV · MP3 · M4A · OGG</small></span></label>
         <div class="badge" aria-hidden="true">
-          <svg viewBox="0 0 120 120"><defs><path id="circ" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text><textPath href="#circ" startOffset="0">NO ACCOUNT ✳ FREE TRIAL ✳ UNLIMITED ✳ </textPath></text></svg>
+          <svg viewBox="0 0 120 120"><defs><path id="circ" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"/></defs><text><textPath href="#circ" startOffset="0" textLength="286" lengthAdjust="spacing">NO ACCOUNT ✳ FREE TRIAL ✳ UNLIMITED ✳ </textPath></text></svg>
           <span class="badge-core">✳</span>
         </div>
       </div>
@@ -79,7 +79,7 @@
       <div class="studio-grid">
         <div class="work-column">
           <article class="panel open reveal" data-panel="drop">
-            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">01</span><h3 data-i18n="upload">Upload your track</h3><span class="panel-state"></span></button>
+            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">01</span><h3 data-i18n="upload">Upload your track</h3><small class="panel-sub" data-x="sub1"></small><span class="panel-state"></span></button>
             <div class="panel-body"><div class="panel-inner">
               <label class="dropzone" id="dropzone" for="audioFile">
                 <input id="audioFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac">
@@ -93,7 +93,7 @@
           </article>
 
           <article class="panel reveal" data-panel="treat">
-            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">02</span><h3 data-i18n="strength">Anti-slop treatment</h3><span class="panel-state"></span></button>
+            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">02</span><h3 data-i18n="strength">Anti-slop treatment</h3><small class="panel-sub" data-x="sub2"></small><span class="panel-state"></span></button>
             <div class="panel-body"><div class="panel-inner">
               <p class="panel-description" data-i18n="strengthdesc">Tame harsh highs and sibilance with a careful de-essing and EQ chain.</p>
               <div class="strength-row"><span class="range-end" data-i18n="light">LIGHT</span><input id="strength" type="range" min="1" max="3" step="1" value="3" aria-label="Strength"><span class="range-end" data-i18n="strong">STRONG</span><output id="strengthValue">Strong</output></div>
@@ -105,7 +105,7 @@
           </article>
 
           <article class="panel reveal" data-panel="shape" id="effectsPanel">
-            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">03</span><h3 data-i18n="editor">Shape your sound</h3><span class="panel-state"></span></button>
+            <button class="panel-head" type="button" tabindex="-1"><span class="step-index">03</span><h3 data-i18n="editor">Shape your sound</h3><small class="panel-sub" data-x="sub3"></small><span class="panel-state"></span></button>
             <div class="panel-body"><div class="panel-inner">
               <p class="panel-description" data-i18n="editdesc">Tune your sound, trim the track and export in WAV or MP3.</p>
               <div class="effects-lock" id="effectsLock"><svg class="ic"><use href="#i-lock"/></svg><span data-i18n="locked">Your track unlocks the editor</span></div>
@@ -129,7 +129,7 @@
               <div class="plinth-glow"></div>
               <div class="vinyl" id="vinyl">
                 <div class="vinyl-grooves"></div><div class="vinyl-sheen"></div>
-                <div class="vinyl-label"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="lab" d="M50 50m-33 0a33 33 0 1 1 66 0a33 33 0 1 1-66 0"/></defs><text><textPath href="#lab">LESS ARTIFICIAL ✳ MORE YOU ✳ </textPath></text></svg><span class="label-glyph">d.</span></div>
+                <div class="vinyl-label"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="lab" d="M50 50m-33 0a33 33 0 1 1 66 0a33 33 0 1 1-66 0"/></defs><text><textPath href="#lab" textLength="205" lengthAdjust="spacing">LESS ARTIFICIAL ✳ MORE YOU ✳ </textPath></text></svg><span class="label-glyph">d.</span></div>
                 <i class="spindle"></i>
               </div>
               <svg class="tonearm" viewBox="0 0 100 160" aria-hidden="true"><circle cx="82" cy="22" r="12" class="ta-base"/><circle cx="82" cy="22" r="4" class="ta-pin"/><path d="M82 22 L38 128" class="ta-arm"/><rect x="26" y="124" width="22" height="12" rx="3" transform="rotate(25 37 130)" class="ta-head"/></svg>
